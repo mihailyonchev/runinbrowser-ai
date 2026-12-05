@@ -1,0 +1,219 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+}
+
+.tile {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  transition: border-color var(--transition-fast);
+}
+
+.tile:hover {
+  border-color: var(--color-border-hover);
+}
+
+.wide {
+  grid-column: span 4;
+  flex-direction: row;
+  align-items: center;
+  gap: 40px;
+}
+
+.full {
+  grid-column: span 6;
+  flex-direction: row;
+  align-items: center;
+  gap: 40px;
+}
+
+.wide .copy,
+.full .copy {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 18px;
+  border-radius: 11px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+
+.tileTitle {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+.tileText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.visual {
+  flex-shrink: 0;
+}
+
+/* Tile visuals */
+.ledger {
+  width: 268px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-background);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.ledgerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  color: var(--color-text-muted);
+}
+
+.ledgerRow + .ledgerRow {
+  border-top: 1px solid var(--color-border);
+}
+
+.ledgerRow strong {
+  font-family: var(--font-family-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-teal);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-background);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.switch {
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-brand);
+}
+
+.switch i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-background);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.pills svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-brand-text);
+}
+
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.keys kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-hover);
+  border-bottom-width: 3px;
+  border-radius: 9px;
+  background: var(--color-background);
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.keys span {
+  margin-left: 8px;
+}
+
+@media (max-width: 960px) {
+  .tile {
+    grid-column: span 3;
+  }
+
+  .wide,
+  .full {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 680px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tile,
+  .wide,
+  .full {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .ledger {
+    width: 100%;
+  }
+}

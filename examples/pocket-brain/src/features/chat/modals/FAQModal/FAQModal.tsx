@@ -28,12 +28,17 @@ const FAQ_ITEMS = [
   {
     question: "What does the Tools button do?",
     answer:
-      "With Tools on, models tagged “tools” (such as QVAC BotPsy and Qwen3.5) can use a calculator, check the date and time, read your device status, and save or look up notes. The tools run in this browser tab and make no network requests. Expand a tool card in the chat to see exactly what was called and what came back.",
+      "With Tools on, models tagged “tools” (such as QVAC BotPsy and Qwen3.5) can use a calculator, convert units, set timers, check the date and time, read your device status, and save or look up notes. The tools run in this browser tab and make no network requests. Click Tools to switch individual tools on or off, and expand a tool card in the chat to see exactly what was called and what came back.",
   },
   {
     question: "Where are my chats stored?",
     answer:
-      "In this browser's local storage, on this device only. Delete single chats from the sidebar, or use Settings → Reset All Data to erase everything.",
+      "In this browser's local storage, on this device only. From the sidebar you can search, pin, rename, export (as Markdown) or delete a chat. Settings → Reset All Data erases everything.",
+  },
+  {
+    question: "Are there keyboard shortcuts?",
+    answer:
+      "Yes. Cmd/Ctrl+K opens the command palette, where you can search chats, switch models and run any action. Cmd/Ctrl+Shift+O starts a new chat, Cmd/Ctrl+B toggles the sidebar, / focuses the message box and Esc stops a response.",
   },
 
   {

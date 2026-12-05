@@ -1,0 +1,90 @@
+.wall {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.row {
+  overflow: hidden;
+}
+
+.track {
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  padding: 0 7px;
+  list-style: none;
+  animation: slide 96s linear infinite;
+}
+
+.trackReverse {
+  animation-direction: reverse;
+}
+
+.wall:hover .track {
+  animation-play-state: paused;
+}
+
+.chip {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 22px;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 14px;
+  background: var(--color-background);
+  white-space: nowrap;
+  max-width: none;
+}
+
+.name {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.maker {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 767px) {
+  .chip {
+    padding: 11px 16px;
+  }
+
+  .name {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall {
+    mask-image: none;
+    -webkit-mask-image: none;
+    padding: 0 20px;
+  }
+
+  .track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .chip[aria-hidden="true"] {
+    display: none;
+  }
+}

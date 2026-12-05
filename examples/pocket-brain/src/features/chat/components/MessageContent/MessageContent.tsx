@@ -1,11 +1,9 @@
 import { useMemo, useState } from "react";
-import MarkdownIt from "markdown-it";
-import { LightbulbIcon } from "~assets/icons";
+import type { MouseEvent } from "react";
+import { ChevronRightIcon, LightbulbIcon } from "~assets/icons";
+import { renderMarkdown } from "../../utils/markdown";
 import { parseContent } from "./parseContent";
 import styles from "./MessageContent.module.css";
-
-// html stays disabled (markdown-it default), so model output is never injected as raw HTML
-const md = new MarkdownIt({ linkify: true, breaks: true });
 
 interface MessageContentProps {
   content: string;
@@ -13,9 +11,28 @@ interface MessageContentProps {
   isStreaming?: boolean;
 }
 
-function Markdown({ text }: { text: string }) {
-  const html = useMemo(() => md.render(text), [text]);
-  return <div className={styles.markdownContent} dangerouslySetInnerHTML={{ __html: html }} />;
+/** Copy buttons inside rendered code blocks are plain HTML, so clicks are handled here. */
+function handleMarkdownClick(event: MouseEvent<HTMLDivElement>) {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-code]");
+  if (!button) return;
+  const code = button.closest(".pb-code")?.querySelector("code")?.textContent ?? "";
+  void navigator.clipboard.writeText(code).then(() => {
+    button.textContent = "Copied";
+    window.setTimeout(() => {
+      button.textContent = "Copy";
+    }, 1500);
+  });
+}
+
+export function Markdown({ text }: { text: string }) {
+  const html = useMemo(() => renderMarkdown(text), [text]);
+  return (
+    <div
+      className={`markdownContent ${styles.markdownContent}`}
+      onClick={handleMarkdownClick}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
 }
 
 export function MessageContent({ content, isStreaming = false }: MessageContentProps) {
@@ -24,20 +41,20 @@ export function MessageContent({ content, isStreaming = false }: MessageContentP
   const isThinkingNow = isThinking && isStreaming;
 
   return (
-    <div>
+    <>
       {thinking && (
-        <div className={styles.thinkingDropdown}>
+        <div className={styles.thinking}>
           <button
             type="button"
-            className={styles.thinkingHeader}
+            className={`${styles.thinkingHeader} ${isThinkingNow ? styles.thinkingActive : ""}`}
             onClick={() => setIsThinkingVisible(!isThinkingVisible)}
             aria-expanded={isThinkingVisible}
           >
-            <span className={styles.thinkingLabel}>
-              <LightbulbIcon />
-              {isThinkingNow ? "Thinking…" : "Thought process"}
-            </span>
-            <span className={`${styles.icon} ${isThinkingVisible ? styles.open : ""}`}>▼</span>
+            <LightbulbIcon />
+            <span>{isThinkingNow ? "Thinking…" : "Thought process"}</span>
+            <ChevronRightIcon
+              className={`${styles.chevron} ${isThinkingVisible ? styles.chevronOpen : ""}`}
+            />
           </button>
           {isThinkingVisible && (
             <div className={styles.thinkingContent}>
@@ -47,10 +64,10 @@ export function MessageContent({ content, isStreaming = false }: MessageContentP
         </div>
       )}
       {response && (
-        <div className={styles.responseContent}>
+        <div className={styles.response}>
           <Markdown text={response} />
         </div>
       )}
-    </div>
+    </>
   );
 }

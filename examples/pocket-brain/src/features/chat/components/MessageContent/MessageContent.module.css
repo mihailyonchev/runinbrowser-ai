@@ -1,161 +1,166 @@
-/* MessageContent component styles */
-.thinkingDropdown:last-child {
-  margin-bottom: 0;
-}
-
-.thinkingDropdown {
-  margin-bottom: 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.thinkingHeader {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  background: var(--color-surface);
-  border: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  user-select: none;
-  transition: var(--transition-fast);
-}
-
-.thinkingHeader:hover {
-  background: var(--color-surface-elevated);
-  color: var(--color-text);
-}
-
-.thinkingLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-}
-
-.thinkingContent {
-  padding: 0.75rem;
-  font-size: 0.92em;
-  max-height: 320px;
-  overflow-y: auto;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-background);
-  color: var(--color-text-muted);
-}
-
 .markdownContent {
-  line-height: 1.6;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
-.markdownContent p {
-  margin: 1em 0;
-}
-
-.markdownContent p:first-child {
+.markdownContent > :first-child {
   margin-top: 0;
 }
 
-.markdownContent p:last-child {
+.markdownContent > :last-child {
   margin-bottom: 0;
+}
+
+.markdownContent p {
+  margin: 0 0 0.85em;
 }
 
 .markdownContent h1,
 .markdownContent h2,
 .markdownContent h3,
-.markdownContent h4,
-.markdownContent h5 {
-  margin: 1.5em 0 0.5em 0;
+.markdownContent h4 {
+  margin: 1.3em 0 0.5em;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
-.markdownContent h1:first-child,
-.markdownContent h2:first-child,
-.markdownContent h3:first-child,
-.markdownContent h4:first-child,
-.markdownContent h5:first-child {
-  margin-top: 0;
+.markdownContent h1 {
+  font-size: 1.35em;
+}
+
+.markdownContent h2 {
+  font-size: 1.2em;
+}
+
+.markdownContent h3,
+.markdownContent h4 {
+  font-size: 1.05em;
 }
 
 .markdownContent ul,
 .markdownContent ol {
-  margin: 1em 0;
-  padding-left: 2em;
+  margin: 0 0 0.85em;
+  padding-left: 1.4em;
 }
 
 .markdownContent li {
-  margin: 0.5em 0;
+  margin: 0.25em 0;
 }
 
-.markdownContent strong {
-  font-weight: 600;
-}
-
-.markdownContent code {
-  background: var(--color-surface);
-  padding: 0.2em 0.4em;
-  border-radius: var(--radius-sm);
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  font-size: 0.9em;
-}
-
-.markdownContent pre {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  padding: var(--spacing-lg);
-  border-radius: var(--radius-md);
-  overflow: auto;
-}
-
-.markdownContent pre code {
-  background: transparent;
-  padding: 0;
+.markdownContent li > p {
+  margin: 0;
 }
 
 .markdownContent a {
-  color: var(--color-accent);
-  text-decoration: none;
+  color: var(--color-brand-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-border);
+  text-underline-offset: 3px;
 }
 
 .markdownContent a:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
 .markdownContent blockquote {
-  margin: var(--spacing-lg) 0;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border-left: 3px solid var(--color-border);
-  background: var(--color-surface);
+  margin: 0 0 0.85em;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--color-border-hover);
   color: var(--color-text-muted);
 }
 
-.markdownContent table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: var(--spacing-lg) 0;
+.markdownContent hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 1.2em 0;
 }
 
-.markdownContent th,
-.markdownContent td {
-  border: 1px solid var(--color-border);
-  padding: var(--spacing-sm) var(--spacing-md);
-  text-align: left;
+.markdownContent strong {
+  font-weight: 650;
 }
 
-.icon {
-  font-size: 10px;
-  transition: transform 0.2s;
+/* Reasoning */
+.thinking {
+  margin-bottom: 10px;
 }
 
-.icon.open {
-  transform: rotate(180deg);
+.thinkingHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 6px;
+  margin-left: -6px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.responseContent {
-  /* Container for response content */
+.thinkingHeader:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.thinkingActive span {
+  background: linear-gradient(
+    90deg,
+    var(--color-text-muted) 0%,
+    var(--color-text) 50%,
+    var(--color-text-muted) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--transition-fast);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.thinkingContent {
+  margin: 6px 0 4px 2px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--color-border);
+}
+
+.thinkingContent .markdownContent {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinkingActive span {
+    animation: none;
+  }
+}
+
+.response {
+  min-width: 0;
 }

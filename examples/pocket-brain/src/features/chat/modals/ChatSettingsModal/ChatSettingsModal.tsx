@@ -6,6 +6,29 @@ import { ModelSelect } from "../../../shared/components/ModelSelect";
 import { ThemeSwitch } from "../../../shared/components/ThemeSwitch";
 import styles from "./ChatSettingsModal.module.css";
 
+/** One-click starting points for the system prompt. */
+const PERSONA_PRESETS = [
+  {
+    label: "Concise",
+    prompt: "You are a helpful assistant. Answer in as few words as possible. No preamble.",
+  },
+  {
+    label: "Tutor",
+    prompt:
+      "You are a patient tutor. Explain step by step in plain language, use a small example, and end by checking the learner understood.",
+  },
+  {
+    label: "Coder",
+    prompt:
+      "You are a senior software engineer. Give working code first, in a fenced code block with the language named, then a short explanation.",
+  },
+  {
+    label: "Editor",
+    prompt:
+      "You are a careful copy editor. Improve clarity and grammar while keeping the author's voice. Return the revised text, then list what you changed.",
+  },
+];
+
 export interface ChatSettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -142,6 +165,20 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
                 placeholder={defaultSystemPrompt}
                 rows={3}
               />
+              <div className={styles.presets} role="group" aria-label="Instruction presets">
+                {[{ label: "Default", prompt: defaultSystemPrompt }, ...PERSONA_PRESETS].map(
+                  (preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className={`${styles.preset} ${systemPrompt === preset.prompt ? styles.presetActive : ""}`}
+                      onClick={() => onSystemPromptChange(preset.prompt)}
+                    >
+                      {preset.label}
+                    </button>
+                  ),
+                )}
+              </div>
             </div>
 
             <div className={styles.settingsItem}>

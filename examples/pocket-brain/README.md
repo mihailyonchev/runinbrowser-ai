@@ -8,9 +8,11 @@ This is a complete, production-ready example of how to build an AI-powered landi
 
 - **Full Landing Page:** Hero section, "How it Works", and Waitlist integration.
 - **Advanced Chat Interface:** Built with `useMLCEngine` and `useChat` hooks.
-- **Tool Calling:** Built-in browser tools (calculator, date & time, notes, device status) that tool-trained models such as QVAC BotPsy and Qwen 3.5 can call. See `src/features/chat/tools`.
+- **Tool Calling:** Built-in browser tools (calculator, unit converter, timer, date & time, notes, device status) that tool-trained models such as QVAC BotPsy and Qwen 3.5 can call, each switchable from the composer. See `src/features/chat/tools`.
+- **Command Palette:** Cmd/Ctrl+K to search chats, switch models and run actions, plus shortcuts for new chat, sidebar and stop.
+- **Rich Messages:** Syntax-highlighted code blocks with copy, tables, edit-and-resend, regenerate, read aloud, and per-response speed stats.
 - **Custom Models:** QVAC BotPsy-0.8B is registered through `customModels`, reusing WebLLM's Qwen3.5-0.8B WebGPU library. See `src/config/models/custom-models.ts`.
-- **Saved Conversations:** Chat history, settings and notes persist in `localStorage`; nothing leaves the device.
+- **Saved Conversations:** Search, pin, rename and export chats as Markdown. History, settings and notes persist in `localStorage`; nothing leaves the device.
 - **Reasoning Controls:** Collapsible thought process and a per-model thinking toggle.
 - **Modern UI:** Responsive design using CSS Modules and a clean, aesthetic look.
 - **In-App Browser Support:** Special handling for Instagram/Twitter browsers to ensure WebGPU compatibility.

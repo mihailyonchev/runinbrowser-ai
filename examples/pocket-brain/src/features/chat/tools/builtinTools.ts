@@ -1,5 +1,7 @@
 import type { ToolDefinition } from "runinbrowser-ai";
 import { evaluateExpression } from "./calculator";
+import { convertUnits } from "./units";
+import { MAX_TIMER_SECONDS, formatRemaining, startTimer } from "../stores/timers";
 
 /**
  * Tools the model can call. Everything runs locally in the browser tab: no tool makes a
@@ -7,6 +9,8 @@ import { evaluateExpression } from "./calculator";
  */
 
 const NOTES_STORAGE_KEY = "pocket-brain:notes:v1";
+/** Fired on `window` whenever the notebook changes, so open views can refresh. */
+export const NOTES_CHANGED_EVENT = "pocket-brain:notes-changed";
 
 export interface Note {
   id: number;
@@ -24,8 +28,9 @@ export function loadNotes(): Note[] {
   }
 }
 
-function saveNotes(notes: Note[]) {
+export function saveNotes(notes: Note[]) {
   localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  window.dispatchEvent(new Event(NOTES_CHANGED_EVENT));
 }
 
 interface BatteryManagerLike {
@@ -153,6 +158,61 @@ export const builtinTools: BuiltinTool[] = [
     },
   },
   {
+    name: "convert_units",
+    label: "Unit converter",
+    icon: "📐",
+    description:
+      "Convert a quantity from one unit to another. Covers length, mass, volume, temperature, speed, time, area and data sizes. Use this instead of converting in your head.",
+    parameters: {
+      type: "object",
+      properties: {
+        value: { type: "number", description: "The amount to convert" },
+        from: { type: "string", description: 'Unit to convert from, e.g. "km", "lb", "F"' },
+        to: { type: "string", description: 'Unit to convert to, e.g. "mi", "kg", "C"' },
+      },
+      required: ["value", "from", "to"],
+    },
+    execute: (args) => {
+      const value = Number(args.value);
+      const from = String(args.from ?? "");
+      const to = String(args.to ?? "");
+      return { value, from, to, result: convertUnits(value, from, to) };
+    },
+  },
+  {
+    name: "set_timer",
+    label: "Timer",
+    icon: "⏱️",
+    description:
+      "Start a countdown timer on the user's device. It shows above the message box and alerts the user when it ends. Use this when the user asks for a timer or to be reminded in a number of seconds or minutes.",
+    parameters: {
+      type: "object",
+      properties: {
+        seconds: {
+          type: "number",
+          description: "Length of the timer in seconds. 5 minutes is 300.",
+        },
+        label: { type: "string", description: 'What the timer is for, e.g. "tea"' },
+      },
+      required: ["seconds"],
+    },
+    execute: (args) => {
+      const seconds = Number(args.seconds);
+      if (!Number.isFinite(seconds) || seconds <= 0) {
+        throw new Error("seconds must be a positive number");
+      }
+      if (seconds > MAX_TIMER_SECONDS) throw new Error("Timers can run for at most 24 hours");
+      const label = String(args.label ?? "").trim() || "Timer";
+      const timer = startTimer(seconds, label);
+      return {
+        started: true,
+        label,
+        duration: formatRemaining(timer.durationMs),
+        ends_at: new Date(timer.endsAt).toLocaleTimeString("en-GB"),
+      };
+    },
+  },
+  {
     name: "get_device_status",
     label: "Device status",
     icon: "📱",
@@ -186,9 +246,42 @@ export const builtinTools: BuiltinTool[] = [
   },
 ];
 
-export const TOOL_SUGGESTIONS = [
-  "What's an 18% tip on a $64.50 dinner?",
-  "Save a note: buy oat milk and call the dentist",
-  "What day of the week is it today?",
-  "How much battery do I have left?",
+export interface Suggestion {
+  icon: string;
+  title: string;
+  prompt: string;
+}
+
+export const TOOL_SUGGESTIONS: Suggestion[] = [
+  { icon: "🧮", title: "Do the math", prompt: "What's an 18% tip on a $64.50 dinner?" },
+  {
+    icon: "📝",
+    title: "Remember something",
+    prompt: "Save a note: buy oat milk and call the dentist",
+  },
+  { icon: "⏱️", title: "Set a timer", prompt: "Set a 4 minute timer for my tea" },
+  {
+    icon: "📐",
+    title: "Convert units",
+    prompt: "How many kilometers is a marathon of 26.2 miles?",
+  },
+];
+
+export const CHAT_SUGGESTIONS: Suggestion[] = [
+  {
+    icon: "💡",
+    title: "Explain a concept",
+    prompt: "Explain how WebGPU lets a browser run AI models, in 3 sentences",
+  },
+  {
+    icon: "✍️",
+    title: "Draft something",
+    prompt: "Write a short, friendly out-of-office email for next week",
+  },
+  {
+    icon: "🧑‍💻",
+    title: "Write code",
+    prompt: "Write a JavaScript function that debounces another function, with a short explanation",
+  },
+  { icon: "🎲", title: "Brainstorm", prompt: "Pitch three ridiculous startup ideas" },
 ];

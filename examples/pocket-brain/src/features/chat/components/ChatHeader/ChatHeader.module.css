@@ -1,155 +1,224 @@
-/* Header */
 .header {
-  border-bottom: 1px solid #e5e7eb;
-  background: #ffffff;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.headerContent {
-  max-width: 768px;
-  margin: 0 auto;
-  padding: 16px 24px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 12px;
+  padding-top: var(--safe-area-top);
+  box-sizing: content-box;
 }
 
-.headerLeft {
+.left,
+.right {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  margin-left: -8px;
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.right {
+  flex-shrink: 0;
 }
 
-.brandName {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-  margin: 0;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-
-.brandName:hover {
-  opacity: 0.7;
-}
-
-.settingsButton {
-  background: transparent;
-  border: none;
-  color: #6b7280;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 8px;
-  display: flex;
+.iconButton {
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.settingsButton:hover {
-  background: #f3f4f6;
-  color: #374151;
+.iconButton:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.iconButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mobileOnly {
+  display: none;
+}
+
+.brand {
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+}
+
+.brand:hover {
+  background: var(--color-surface-hover);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 28px;
+  margin-left: 6px;
+  padding: 0 11px 0 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.statusDot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-border-hover);
+}
+
+.status[data-status="ready"] .statusDot {
+  background: var(--color-success);
+  box-shadow: 0 0 0 3px var(--color-success-bg);
+}
+
+.status[data-status="loading"] .statusDot {
+  background: var(--color-brand);
+  animation: statusPulse 1s ease-in-out infinite;
+}
+
+@keyframes statusPulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.statusModel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+  font-weight: 550;
+}
+
+.statusText::before {
+  content: "·";
+  margin-right: 7px;
+  opacity: 0.6;
+}
+
+.paletteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin-right: 6px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.paletteButton:hover {
+  border-color: var(--color-border-hover);
+  color: var(--color-text);
+}
+
+.paletteButton kbd {
+  margin-left: 10px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-elevated);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .supportButton {
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-lg);
   background: transparent;
-  border: 1px solid #e5e7eb;
-  color: #4b5563;
-  cursor: pointer;
-  padding: 6px 12px;
-  border-radius: 99px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13.5px;
   font-weight: 500;
-  transition: all 0.2s ease;
-  margin-right: 4px;
+  cursor: pointer;
 }
 
 .supportButton:hover {
-  background: #fff1f2;
-  border-color: #fecdd3;
-  color: #e11d48;
-  transform: translateY(-1px);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
-.divider {
-  width: 1px;
-  height: 20px;
-  background-color: #e5e7eb;
-  margin: 0 4px;
-}
-
-.supportText {
-  display: inline;
-}
-
-/* Dark mode support */
-:global([data-theme="dark"]) .header {
-  border-bottom-color: #374151;
-  background: #111827;
-}
-
-:global([data-theme="dark"]) .brandName {
-  color: #f9fafb;
-}
-
-:global([data-theme="dark"]) .brandName:hover {
-  opacity: 0.7;
-}
-
-:global([data-theme="dark"]) .settingsButton {
-  color: #9ca3af;
-}
-
-:global([data-theme="dark"]) .settingsButton:hover {
-  background: #1f2937;
-  color: #d1d5db;
-}
-
-:global([data-theme="dark"]) .supportButton {
-  border-color: #374151;
-  color: #d1d5db;
-}
-
-:global([data-theme="dark"]) .supportButton:hover {
-  background: rgba(225, 29, 72, 0.1);
-  border-color: #e11d48;
-  color: #fca5a5;
-}
-
-:global([data-theme="dark"]) .divider {
-  background-color: #374151;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .headerContent {
-    padding: 10px 16px;
-    gap: 8px;
-  }
-
-  .supportText {
+@media (max-width: 1100px) {
+  .paletteLabel {
     display: none;
   }
 
-  .supportButton {
-    padding: 6px 8px;
+  .paletteButton kbd {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .mobileOnly {
+    display: inline-flex;
   }
 
-  .brandName {
-    font-size: 16px;
-    white-space: nowrap;
+  .statusText {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .brand,
+  .supportButton,
+  .paletteButton kbd {
+    display: none;
+  }
+
+  .paletteButton {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    margin-right: 0;
+  }
+
+  .status {
+    margin-left: 2px;
   }
 }

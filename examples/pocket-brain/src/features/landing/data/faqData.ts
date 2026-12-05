@@ -33,7 +33,7 @@ export const faqItems: FAQItem[] = [
   {
     question: "What are tools, and do they send my data anywhere?",
     answer:
-      "Tools let the model do things instead of guessing: run a calculation, check today's date, read your battery level, or save and look up notes. Every built-in tool is a small piece of code that runs in your browser tab. None of them make network requests, so tool use stays as private as the chat itself. Tools work with models tagged “tools” in the model picker.",
+      "Tools let the model do things instead of guessing: run a calculation, convert units, set a timer, check today's date, read your battery level, or save and look up notes. Every built-in tool is a small piece of code that runs in your browser tab. None of them make network requests, so tool use stays as private as the chat itself. Tools work with models tagged “tools” in the model picker.",
   },
   {
     question: "Where is my chat history stored?",

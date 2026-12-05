@@ -1,4 +1,6 @@
 .landingPage {
   display: flex;
   flex-direction: column;
+  background: var(--color-background);
+  color: var(--color-text);
 }

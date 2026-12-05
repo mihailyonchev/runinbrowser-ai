@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useChat, useMLCEngine, useWebGPUSupport } from "runinbrowser-ai";
+import { prebuiltAppConfig, useChat, useMLCEngine, useWebGPUSupport } from "runinbrowser-ai";
 import type { MLCModelIdLike } from "runinbrowser-ai";
 import {
   buildGroupedModelsFromMLC,
@@ -8,20 +8,63 @@ import {
   modelSupportsTools,
 } from "../../config/models";
 import { ChatHeader } from "./components/ChatHeader";
+import type { ModelStatus } from "./components/ChatHeader";
 import { ChatArea } from "./components/ChatArea";
+import type { ContextUsage } from "./components/ChatArea";
 import { Sidebar } from "./components/Sidebar";
+import { CommandPalette } from "./components/CommandPalette/CommandPalette";
+import type { PaletteCommand } from "./components/CommandPalette/CommandPalette";
+import { Toaster } from "./components/Toaster/Toaster";
 import { WebGPUModal } from "./modals/WebGPUModal";
 import { ChatSettingsModal } from "./modals/ChatSettingsModal";
 import { SupportModal } from "./modals/SupportModal";
 import { FAQModal } from "./modals/FAQModal";
 import { useConversations } from "./hooks/useConversations";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
-import { builtinTools, TOOL_SUGGESTIONS } from "./tools/builtinTools";
+import { useTheme } from "../../contexts/useTheme";
+import { builtinTools, CHAT_SUGGESTIONS, TOOL_SUGGESTIONS } from "./tools/builtinTools";
+import { showToast } from "./stores/toasts";
+import { conversationToMarkdown, downloadTextFile, toFilename } from "./utils/exportChat";
+import {
+  ChatIcon,
+  DownloadIcon,
+  HelpCircleIcon,
+  LightbulbIcon,
+  MoonIcon,
+  NewChatIcon,
+  SettingsIcon,
+  SidebarIcon,
+  StopIcon,
+  SunIcon,
+  WrenchIcon,
+} from "~assets/icons";
 import styles from "./Chat.module.css";
 
 const DEFAULT_MODEL: MLCModelIdLike = "SmolLM2-135M-Instruct-q0f16-MLC";
 const DEFAULT_SYSTEM_PROMPT = "You are a helpful assistant.";
 const DESKTOP_SIDEBAR_QUERY = "(min-width: 901px)";
+
+const DEFAULT_CONTEXT_WINDOW = 4096;
+
+/** Size of the model's context window in tokens, from its WebLLM record. */
+function getContextWindow(modelId: string): number {
+  const record =
+    customModels.find((m) => m.model_id === modelId) ??
+    prebuiltAppConfig.model_list.find((m) => m.model_id === modelId);
+  return record?.overrides?.context_window_size ?? DEFAULT_CONTEXT_WINDOW;
+}
+
+/** Average for English text with the tokenizers these models use. */
+const CHARS_PER_TOKEN = 3.6;
+
+interface UsageLike {
+  prompt_tokens?: number;
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
 
 function isWebGPUError(error: Error): boolean {
   const errorMessage = error.message.toLowerCase();
@@ -48,6 +91,11 @@ export default function ChatInterface() {
     "pocket-brain:system-prompt",
     DEFAULT_SYSTEM_PROMPT,
   );
+  const [disabledToolNames, setDisabledToolNames] = usePersistentState<string[]>(
+    "pocket-brain:disabled-tools",
+    [],
+  );
+  const { resolvedTheme, setTheme } = useTheme();
 
   // A stored model can disappear when the model catalog changes between releases
   const selectedModel = storedModel in modelIdMap ? storedModel : DEFAULT_MODEL;
@@ -58,6 +106,8 @@ export default function ChatInterface() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isFAQOpen, setIsFAQOpen] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(
     () => window.matchMedia(DESKTOP_SIDEBAR_QUERY).matches,
   );
@@ -82,7 +132,20 @@ export default function ChatInterface() {
 
   const toolsSupported = modelSupportsTools(selectedModel);
   const thinkingSupported = modelSupportsThinkingToggle(selectedModel);
-  const toolsActive = toolsSupported && toolsEnabled;
+  const disabledTools = useMemo(() => new Set(disabledToolNames), [disabledToolNames]);
+  const activeTools = useMemo(
+    () => builtinTools.filter((tool) => !disabledTools.has(tool.name)),
+    [disabledTools],
+  );
+  const toolsActive = toolsSupported && toolsEnabled && activeTools.length > 0;
+
+  const handleToggleTool = (name: string) => {
+    setDisabledToolNames(
+      disabledTools.has(name)
+        ? disabledToolNames.filter((n) => n !== name)
+        : [...disabledToolNames, name],
+    );
+  };
 
   const generationOptions = useMemo(
     () => ({
@@ -104,7 +167,7 @@ export default function ChatInterface() {
     engine,
     systemPrompt,
     generationOptions,
-    ...(toolsActive && { tools: builtinTools }),
+    ...(toolsActive && { tools: activeTools }),
   });
 
   // --- Conversations ---------------------------------------------------------------------------
@@ -114,6 +177,8 @@ export default function ChatInterface() {
     setActiveId,
     saveMessages,
     deleteConversation,
+    renameConversation,
+    togglePinned,
     clearAll: clearConversations,
   } = useConversations();
   /** ID the current chat is (or will be) saved under. */
@@ -135,6 +200,7 @@ export default function ChatInterface() {
     setActiveId(null);
     setMessages([]);
     closeSidebarOnMobile();
+    composerRef.current?.focus();
   }, [setActiveId, setMessages, closeSidebarOnMobile]);
 
   const handleSelectConversation = useCallback(
@@ -158,6 +224,18 @@ export default function ChatInterface() {
       deleteConversation(id);
     },
     [deleteConversation, setMessages],
+  );
+
+  const handleExport = useCallback(
+    (id?: string) => {
+      const conversation = conversations.find((c) => c.id === (id ?? conversationIdRef.current));
+      const toExport = id ? (conversation?.messages ?? []) : messages;
+      if (toExport.length === 0) return;
+      const title = conversation?.title ?? "Pocket Brain chat";
+      downloadTextFile(toFilename(title), conversationToMarkdown(title, toExport));
+      showToast("Chat exported as Markdown", "success");
+    },
+    [conversations, messages],
   );
 
   // --- Model loading ---------------------------------------------------------------------------
@@ -230,15 +308,203 @@ export default function ChatInterface() {
     if (!(await sendText(text))) setInput(text);
   };
 
-  const handleSuggestedActionSelect = async (text: string) => {
-    await sendText(text);
-  };
-
   const handleRegenerate = async () => {
     if (await ensureModelLoaded()) regenerate();
   };
 
+  /** Replace a user message with new text and answer again from that point. */
+  const handleEditMessage = async (messageId: string, text: string) => {
+    const index = messages.findIndex((m) => m.id === messageId);
+    if (index === -1 || isStreaming) return;
+    if (!(await ensureModelLoaded())) return;
+    setMessages(messages.slice(0, index));
+    void send(text);
+  };
+
   const currentModelName = modelIdMap[selectedModel] || selectedModel;
+  const modelStatus: ModelStatus = isLoading
+    ? "loading"
+    : engine.isReady && engine.currentModelId === selectedModel
+      ? "ready"
+      : "idle";
+
+  // Rough size of the conversation in the model's context window. WebLLM only reports the
+  // tokens it newly processed per turn, so the first turn's exact prompt size (system prompt,
+  // tool definitions, first message) is the base and later messages are estimated from length.
+  const contextUsage = useMemo<ContextUsage | null>(() => {
+    const firstAssistant = messages.findIndex((m) => m.role === "assistant");
+    const base = (messages[firstAssistant]?.meta?.usage as UsageLike | undefined)?.prompt_tokens;
+    if (firstAssistant === -1 || !base) return null;
+    const rest = messages.slice(firstAssistant).reduce((chars, m) => chars + m.content.length, 0);
+    return {
+      used: Math.round(base + rest / CHARS_PER_TOKEN),
+      limit: getContextWindow(selectedModel),
+    };
+  }, [messages, selectedModel]);
+
+  // --- Keyboard shortcuts ----------------------------------------------------------------------
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      const key = event.key.toLowerCase();
+      if (mod && key === "k") {
+        event.preventDefault();
+        setIsPaletteOpen((open) => !open);
+      } else if (mod && event.shiftKey && key === "o") {
+        event.preventDefault();
+        handleNewChat();
+      } else if (mod && !event.shiftKey && key === "b") {
+        event.preventDefault();
+        setIsSidebarOpen((open) => !open);
+      } else if (event.key === "Escape" && isStreaming) {
+        // Leave Escape to whatever dialog or popover is open
+        if (!document.querySelector('[role="dialog"]')) stop();
+      } else if (event.key === "/" && !mod && !isTypingTarget(event.target)) {
+        event.preventDefault();
+        composerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleNewChat, isStreaming, stop]);
+
+  // --- Command palette -------------------------------------------------------------------------
+  const paletteCommands = useMemo<PaletteCommand[]>(() => {
+    const commands: PaletteCommand[] = [];
+    const action = (command: Omit<PaletteCommand, "group">) =>
+      commands.push({ group: "Actions", ...command });
+
+    if (isStreaming) {
+      action({ id: "stop", label: "Stop generating", hint: "Esc", icon: <StopIcon />, run: stop });
+    }
+    action({
+      id: "new-chat",
+      label: "New chat",
+      hint: "⇧⌘O",
+      icon: <NewChatIcon />,
+      run: handleNewChat,
+    });
+    action({
+      id: "sidebar",
+      label: isSidebarOpen ? "Hide sidebar" : "Show sidebar",
+      hint: "⌘B",
+      keywords: "history chats notes",
+      icon: <SidebarIcon />,
+      run: () => setIsSidebarOpen((open) => !open),
+    });
+    if (toolsSupported) {
+      action({
+        id: "tools",
+        label: toolsEnabled ? "Turn tools off" : "Turn tools on",
+        keywords: "tool calling calculator notes timer",
+        icon: <WrenchIcon />,
+        run: () => setToolsEnabled(!toolsEnabled),
+      });
+    }
+    if (thinkingSupported) {
+      action({
+        id: "thinking",
+        label: thinkingEnabled ? "Turn thinking off" : "Turn thinking on",
+        keywords: "reasoning think",
+        icon: <LightbulbIcon />,
+        run: () => setThinkingEnabled(!thinkingEnabled),
+      });
+    }
+    action({
+      id: "theme",
+      label: resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      keywords: "appearance mode",
+      icon: resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />,
+      run: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
+    });
+    if (messages.length > 0) {
+      action({
+        id: "export",
+        label: "Export this chat as Markdown",
+        keywords: "download save",
+        icon: <DownloadIcon />,
+        run: () => handleExport(),
+      });
+    }
+    action({
+      id: "settings",
+      label: "Open settings",
+      keywords: "preferences temperature instructions",
+      icon: <SettingsIcon />,
+      run: () => setIsSettingsOpen(true),
+    });
+    action({
+      id: "faq",
+      label: "Open FAQ",
+      keywords: "help questions",
+      icon: <HelpCircleIcon />,
+      run: () => setIsFAQOpen(true),
+    });
+
+    conversations.forEach((conversation, index) => {
+      commands.push({
+        id: `chat-${conversation.id}`,
+        group: "Chats",
+        label: conversation.title,
+        keywords: conversation.messages.find((m) => m.role === "user")?.content.slice(0, 200),
+        icon: <ChatIcon />,
+        searchOnly: index >= 4,
+        run: () => handleSelectConversation(conversation.id),
+      });
+    });
+
+    if (!isStreaming && !isLoading) {
+      const modelCommands: Array<PaletteCommand & { rank: number }> = [];
+      for (const group of hierarchicalGroups) {
+        for (const model of group.models) {
+          // One entry per model: the build already on this device, else the usual 4-bit one
+          const quant =
+            model.quantizations.find((q) => cachedModelIds.has(q.modelId)) ??
+            model.quantizations.find((q) => q.value === "q4f16_1") ??
+            model.quantizations[0];
+          if (!quant || quant.modelId === selectedModel) continue;
+          const cached = cachedModelIds.has(quant.modelId);
+          const tags = model.tags ?? [];
+          modelCommands.push({
+            id: `model-${quant.modelId}`,
+            group: "Switch model",
+            label: model.name,
+            hint: cached ? "On device" : tags.includes("tools") ? "tools" : undefined,
+            keywords: `model ${group.label} ${tags.join(" ")}`,
+            searchOnly: !cached && group.label !== "QVAC",
+            // Downloaded models first, then the newest ones
+            rank: cached ? 0 : group.label === "QVAC" ? 1 : tags.includes("new") ? 2 : 3,
+            run: () => setSelectedModel(quant.modelId),
+          });
+        }
+      }
+      modelCommands.sort((a, b) => a.rank - b.rank);
+      commands.push(...modelCommands);
+    }
+    return commands;
+  }, [
+    isStreaming,
+    isLoading,
+    stop,
+    handleNewChat,
+    isSidebarOpen,
+    toolsSupported,
+    toolsEnabled,
+    setToolsEnabled,
+    thinkingSupported,
+    thinkingEnabled,
+    setThinkingEnabled,
+    resolvedTheme,
+    setTheme,
+    messages.length,
+    handleExport,
+    conversations,
+    handleSelectConversation,
+    hierarchicalGroups,
+    cachedModelIds,
+    selectedModel,
+    setSelectedModel,
+  ]);
 
   return (
     <div className={styles.chatRoot}>
@@ -250,10 +516,18 @@ export default function ChatInterface() {
         onSelect={handleSelectConversation}
         onNewChat={handleNewChat}
         onDelete={handleDeleteConversation}
+        onRename={renameConversation}
+        onTogglePinned={togglePinned}
+        onExport={handleExport}
       />
 
       <div className={styles.chatColumn}>
         <ChatHeader
+          modelName={currentModelName}
+          modelStatus={modelStatus}
+          loadProgress={progress}
+          modelCached={cachedModelIds.has(selectedModel)}
+          onPaletteClick={() => setIsPaletteOpen(true)}
           onSettingsClick={() => setIsSettingsOpen(true)}
           onSupportClick={() => setIsSupportOpen(true)}
           onFAQClick={() => setIsFAQOpen(true)}
@@ -268,29 +542,32 @@ export default function ChatInterface() {
             chatError={chatError}
             input={input}
             onInputChange={setInput}
-            onSend={handleSend}
+            onSend={() => void handleSend()}
             onStop={stop}
             onRegenerate={() => void handleRegenerate()}
+            onEditMessage={(id, text) => void handleEditMessage(id, text)}
+            composerRef={composerRef}
             selectedModel={selectedModel}
             onModelChange={setSelectedModel}
             hierarchicalGroups={hierarchicalGroups}
             modelIdMap={modelIdMap}
             cachedModelIds={cachedModelIds}
-            loadingCachedModels={false}
             getCachedModels={getCachedModels}
-            isWebGPUSupported={isWebGPUSupported}
-            onWebGPUModalOpen={() => setShowWebGPUModal(true)}
             loading={isLoading}
             loadingProgress={progress}
             loadingText={loadingText}
             loadError={error}
             currentModelName={currentModelName}
             onRetryLoad={error ? () => void ensureModelLoaded() : undefined}
-            onSuggestedActionSelect={handleSuggestedActionSelect}
-            suggestions={toolsActive ? TOOL_SUGGESTIONS : undefined}
+            onSuggestionSelect={(text) => void sendText(text)}
+            suggestions={toolsActive ? TOOL_SUGGESTIONS : CHAT_SUGGESTIONS}
             toolsSupported={toolsSupported}
             toolsEnabled={toolsEnabled}
             onToolsToggle={setToolsEnabled}
+            tools={builtinTools}
+            disabledTools={disabledTools}
+            onToggleTool={handleToggleTool}
+            contextUsage={contextUsage}
             thinkingSupported={thinkingSupported}
             thinkingEnabled={thinkingEnabled}
             onThinkingToggle={setThinkingEnabled}
@@ -330,6 +607,12 @@ export default function ChatInterface() {
 
       <SupportModal open={isSupportOpen} onOpenChange={setIsSupportOpen} />
       <FAQModal open={isFAQOpen} onOpenChange={setIsFAQOpen} />
+      <CommandPalette
+        open={isPaletteOpen}
+        onOpenChange={setIsPaletteOpen}
+        commands={paletteCommands}
+      />
+      <Toaster />
     </div>
   );
 }
