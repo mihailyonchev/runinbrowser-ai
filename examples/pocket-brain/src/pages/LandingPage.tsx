@@ -12,6 +12,8 @@ import {
   FAQ,
   Newsletter,
   Closing,
+  QuickStart,
+  Verify,
 } from "../features/landing/components";
 import styles from "./LandingPage.module.css";
 
@@ -56,12 +58,14 @@ export default function Landing() {
       <div>
         <Hero />
         <ProofStrip />
+        <QuickStart />
         <Bento />
+        <Verify />
         <ToolsSpotlight />
-        <DevSection />
         <Models />
         <Comparison />
         <Process />
+        <DevSection />
         <FAQ />
         <Newsletter
           email={email}

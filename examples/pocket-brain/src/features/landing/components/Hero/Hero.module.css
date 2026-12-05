@@ -99,20 +99,28 @@
   gap: 12px;
 }
 
-.poweredBy {
-  margin: 20px 0 0;
-  font-size: 13px;
+.assurances {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
   color: var(--color-text-muted);
 }
 
-.poweredBy a {
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
+.assurances li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
-.poweredBy a:hover {
-  color: var(--color-brand-text);
+.assurances svg {
+  width: 15px;
+  height: 15px;
+  color: var(--color-success);
 }
 
 .demo {

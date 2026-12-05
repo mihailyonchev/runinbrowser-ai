@@ -3,7 +3,7 @@ import { RoutePath } from "~config/routes";
 import { GitHubIcon } from "~assets/icons";
 import { GITHUB_URL } from "../../data/links";
 import { DemoWindow } from "../DemoWindow/DemoWindow";
-import { ArrowRightIcon } from "../icons";
+import { ArrowRightIcon, CheckIcon } from "../icons";
 import shared from "../../styles/shared.module.css";
 import styles from "./Hero.module.css";
 
@@ -25,14 +25,14 @@ export function Hero() {
         </h1>
 
         <p className={styles.description}>
-          Pocket Brain downloads an open model once, then runs it on your own GPU. Chat, let it use
-          tools, and keep every conversation on your device. No account, no server, no connection
-          needed.
+          A private AI assistant that lives in a browser tab. It downloads an open model once, then
+          runs it on your own GPU, so what you type never leaves your device and it keeps working
+          with the Wi-Fi off.
         </p>
 
         <div className={styles.buttons}>
           <Link to={RoutePath.CHAT} className={`${shared.btn} ${shared.btnPrimary}`}>
-            Launch Pocket Brain
+            Try it free
             <ArrowRightIcon />
           </Link>
           <a
@@ -46,13 +46,20 @@ export function Hero() {
           </a>
         </div>
 
-        <p className={styles.poweredBy}>
-          Free and open source. Powered by{" "}
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-            runinbrowser-ai
-          </a>
-          .
-        </p>
+        <ul className={styles.assurances}>
+          <li>
+            <CheckIcon />
+            No account
+          </li>
+          <li>
+            <CheckIcon />
+            Nothing to install
+          </li>
+          <li>
+            <CheckIcon />
+            Free and open source
+          </li>
+        </ul>
 
         <div className={styles.demo}>
           <DemoWindow />

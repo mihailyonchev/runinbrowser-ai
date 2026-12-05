@@ -12,14 +12,15 @@ export function Closing() {
       <div className={styles.cta}>
         <div className={styles.glow} aria-hidden="true" />
         <div className={`${shared.container} ${styles.ctaInner}`}>
-          <h2 className={styles.title}>AI that stays with you</h2>
+          <h2 className={styles.title}>See it run on your own machine</h2>
           <p className={styles.text}>
-            Open the app, pick a model, and start chatting. The first download takes a minute; after
-            that it is yours, online or not.
+            It takes about a minute and costs nothing. Open the app, ask for a joke, and watch a
+            model answer from your own GPU. If it is not for you, close the tab: there is no account
+            to delete.
           </p>
           <div className={styles.buttons}>
             <Link to={RoutePath.CHAT} className={`${shared.btn} ${shared.btnPrimary}`}>
-              Launch Pocket Brain
+              Try it free
               <ArrowRightIcon />
             </Link>
             <a

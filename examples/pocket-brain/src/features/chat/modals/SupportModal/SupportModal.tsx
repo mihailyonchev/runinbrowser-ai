@@ -27,7 +27,8 @@ export const SupportModal: React.FC<SupportModalProps> = ({
           <Dialog.Description className={styles.dialogDescription}>
             {isPrompt ? (
               <>
-                I've spent countless hours building it, and it is free and open source.
+                I've spent months building it in my free time since 2025, and it is free and open
+                source.
                 <br />
                 If it's useful to you, a subscribe or a star helps me keep going.
               </>

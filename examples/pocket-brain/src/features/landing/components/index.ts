@@ -10,3 +10,5 @@ export { Process } from "./Process/Process";
 export { FAQ } from "./FAQ/FAQ";
 export { Newsletter } from "./Newsletter/Newsletter";
 export { Closing } from "./Closing/Closing";
+export { QuickStart } from "./QuickStart/QuickStart";
+export { Verify } from "./Verify/Verify";

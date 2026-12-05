@@ -61,13 +61,69 @@
   opacity: 0.92;
 }
 
-.avatar[data-active]::after {
-  animation: breathe 1.2s ease-in-out infinite;
+/* While the model is answering, the mark comes alive: the gradient flows, the core
+   pulses like a heartbeat and a soft halo ripples outwards. */
+.avatar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--gradient-brand);
+  opacity: 0;
+  pointer-events: none;
 }
 
-@keyframes breathe {
+.avatar[data-active] {
+  background-size: 300% 300%;
+  animation: avatarFlow 2.4s ease-in-out infinite;
+}
+
+.avatar[data-active]::before {
+  animation: avatarHalo 1.6s ease-out infinite;
+}
+
+.avatar[data-active]::after {
+  animation: avatarCore 1.6s ease-in-out infinite;
+}
+
+@keyframes avatarFlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    transform: scale(1);
+  }
   50% {
-    transform: scale(0.55);
+    background-position: 100% 50%;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes avatarHalo {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+    filter: blur(5px);
+  }
+}
+
+@keyframes avatarCore {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(0.5);
+  }
+  40% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(0.62);
   }
 }
 
@@ -290,6 +346,8 @@
 @media (prefers-reduced-motion: reduce) {
   .row,
   .typing span,
+  .avatar[data-active],
+  .avatar[data-active]::before,
   .avatar[data-active]::after {
     animation: none;
   }

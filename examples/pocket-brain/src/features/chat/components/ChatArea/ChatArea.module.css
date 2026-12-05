@@ -102,6 +102,21 @@
   transform: translateY(-1px);
 }
 
+.suggestionFeatured {
+  border-color: var(--color-brand-border);
+  background: var(--color-brand-soft);
+}
+
+.suggestionFeatured:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.suggestionFeatured .suggestionIcon {
+  background: var(--color-surface-elevated);
+  border-color: var(--color-brand-border);
+}
+
 .suggestionIcon {
   flex-shrink: 0;
   display: inline-flex;

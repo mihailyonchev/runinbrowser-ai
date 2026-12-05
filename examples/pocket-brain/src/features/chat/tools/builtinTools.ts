@@ -250,9 +250,17 @@ export interface Suggestion {
   icon: string;
   title: string;
   prompt: string;
+  /** Drawn with a subtle highlight. A joke is a quick way to get a feel for a model. */
+  featured?: boolean;
 }
 
 export const TOOL_SUGGESTIONS: Suggestion[] = [
+  {
+    icon: "😄",
+    title: "Tell me a joke",
+    prompt: "Tell me a joke",
+    featured: true,
+  },
   { icon: "🧮", title: "Do the math", prompt: "What's an 18% tip on a $64.50 dinner?" },
   {
     icon: "📝",
@@ -260,10 +268,15 @@ export const TOOL_SUGGESTIONS: Suggestion[] = [
     prompt: "Save a note: buy oat milk and call the dentist",
   },
   { icon: "⏱️", title: "Set a timer", prompt: "Set a 4 minute timer for my tea" },
-  { icon: "😄", title: "Tell me a joke", prompt: "Tell me a joke" },
 ];
 
 export const CHAT_SUGGESTIONS: Suggestion[] = [
+  {
+    icon: "😄",
+    title: "Tell me a joke",
+    prompt: "Tell me a joke",
+    featured: true,
+  },
   {
     icon: "💡",
     title: "Explain a concept",
@@ -279,5 +292,4 @@ export const CHAT_SUGGESTIONS: Suggestion[] = [
     title: "Write code",
     prompt: "Write a JavaScript function that debounces another function, with a short explanation",
   },
-  { icon: "😄", title: "Tell me a joke", prompt: "Tell me a joke" },
 ];

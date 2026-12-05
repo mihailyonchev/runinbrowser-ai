@@ -193,7 +193,7 @@ export function ChatArea({
                 <button
                   key={suggestion.prompt}
                   type="button"
-                  className={styles.suggestion}
+                  className={`${styles.suggestion} ${suggestion.featured ? styles.suggestionFeatured : ""}`}
                   onClick={() => onSuggestionSelect(suggestion.prompt)}
                 >
                   <span className={styles.suggestionIcon} aria-hidden="true">
@@ -201,7 +201,11 @@ export function ChatArea({
                   </span>
                   <span className={styles.suggestionText}>
                     <span className={styles.suggestionTitle}>{suggestion.title}</span>
-                    <span className={styles.suggestionPrompt}>{suggestion.prompt}</span>
+                    <span className={styles.suggestionPrompt}>
+                      {suggestion.featured
+                        ? "A quick way to get a feel for this model"
+                        : suggestion.prompt}
+                    </span>
                   </span>
                 </button>
               ))}

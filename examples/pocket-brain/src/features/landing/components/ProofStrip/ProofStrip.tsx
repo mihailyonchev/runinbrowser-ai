@@ -4,7 +4,7 @@ import styles from "./ProofStrip.module.css";
 const STATS = [
   { value: "~70", label: "open models to choose from" },
   { value: "0", label: "servers between you and the model" },
-  { value: "100%", label: "on-device inference with WebGPU" },
+  { value: "~30 tok/s", label: "BotPsy-0.8B, measured on an M2 Pro Mac" },
   { value: "Offline", label: "once the model is downloaded" },
 ];
 
