@@ -46,6 +46,12 @@ const DESKTOP_SIDEBAR_QUERY = "(min-width: 901px)";
 
 const DEFAULT_CONTEXT_WINDOW = 4096;
 
+/** The support prompt appears once, after this many replies on this device. */
+const SUPPORT_PROMPT_AFTER_REPLIES = 2;
+const SUPPORT_PROMPT_DELAY_MS = 1500;
+const REPLY_COUNT_KEY = "pocket-brain:reply-count";
+const SUPPORT_PROMPT_SHOWN_KEY = "pocket-brain:support-prompt-shown";
+
 /** Size of the model's context window in tokens, from its WebLLM record. */
 function getContextWindow(modelId: string): number {
   const record =
@@ -105,6 +111,7 @@ export default function ChatInterface() {
   const [clearingCache, setClearingCache] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [supportVariant, setSupportVariant] = useState<"default" | "prompt">("default");
   const [isFAQOpen, setIsFAQOpen] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -190,6 +197,33 @@ export default function ChatInterface() {
     saveMessages(conversationIdRef.current, messages);
     setActiveId(conversationIdRef.current);
   }, [messages, isStreaming, saveMessages, setActiveId]);
+
+  // One-time support prompt: count finished replies, and ask once after the second
+  const wasStreamingRef = useRef(false);
+  useEffect(() => {
+    const finished = wasStreamingRef.current && !isStreaming;
+    wasStreamingRef.current = isStreaming;
+    if (!finished || chatError) return;
+    const last = messages[messages.length - 1];
+    if (last?.role !== "assistant" || !last.content) return;
+
+    try {
+      if (localStorage.getItem(SUPPORT_PROMPT_SHOWN_KEY)) return;
+      const count = Number(localStorage.getItem(REPLY_COUNT_KEY) ?? 0) + 1;
+      localStorage.setItem(REPLY_COUNT_KEY, String(count));
+      if (count < SUPPORT_PROMPT_AFTER_REPLIES) return;
+      localStorage.setItem(SUPPORT_PROMPT_SHOWN_KEY, "1");
+      // Give them a moment to read the answer first, and never stack on another dialog
+      // The timer is not cleared on re-render, or the next state change would cancel it
+      window.setTimeout(() => {
+        if (document.querySelector('[role="dialog"]')) return;
+        setSupportVariant("prompt");
+        setIsSupportOpen(true);
+      }, SUPPORT_PROMPT_DELAY_MS);
+    } catch {
+      // Storage unavailable: skip the prompt rather than show it every time
+    }
+  }, [isStreaming, messages, chatError]);
 
   const closeSidebarOnMobile = useCallback(() => {
     if (!window.matchMedia(DESKTOP_SIDEBAR_QUERY).matches) setIsSidebarOpen(false);
@@ -529,7 +563,10 @@ export default function ChatInterface() {
           modelCached={cachedModelIds.has(selectedModel)}
           onPaletteClick={() => setIsPaletteOpen(true)}
           onSettingsClick={() => setIsSettingsOpen(true)}
-          onSupportClick={() => setIsSupportOpen(true)}
+          onSupportClick={() => {
+            setSupportVariant("default");
+            setIsSupportOpen(true);
+          }}
           onFAQClick={() => setIsFAQOpen(true)}
           onMenuClick={() => setIsSidebarOpen((open) => !open)}
           onNewChatClick={handleNewChat}
@@ -605,7 +642,7 @@ export default function ChatInterface() {
         clearingCache={clearingCache}
       />
 
-      <SupportModal open={isSupportOpen} onOpenChange={setIsSupportOpen} />
+      <SupportModal open={isSupportOpen} onOpenChange={setIsSupportOpen} variant={supportVariant} />
       <FAQModal open={isFAQOpen} onOpenChange={setIsFAQOpen} />
       <CommandPalette
         open={isPaletteOpen}

@@ -260,11 +260,7 @@ export const TOOL_SUGGESTIONS: Suggestion[] = [
     prompt: "Save a note: buy oat milk and call the dentist",
   },
   { icon: "⏱️", title: "Set a timer", prompt: "Set a 4 minute timer for my tea" },
-  {
-    icon: "📐",
-    title: "Convert units",
-    prompt: "How many kilometers is a marathon of 26.2 miles?",
-  },
+  { icon: "😄", title: "Tell me a joke", prompt: "Tell me a joke" },
 ];
 
 export const CHAT_SUGGESTIONS: Suggestion[] = [
@@ -283,5 +279,5 @@ export const CHAT_SUGGESTIONS: Suggestion[] = [
     title: "Write code",
     prompt: "Write a JavaScript function that debounces another function, with a short explanation",
   },
-  { icon: "🎲", title: "Brainstorm", prompt: "Pitch three ridiculous startup ideas" },
+  { icon: "😄", title: "Tell me a joke", prompt: "Tell me a joke" },
 ];
