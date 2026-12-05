@@ -49,7 +49,15 @@ export interface ModelSelectProps {
   getCachedModels?: () => Promise<string[]>;
   compact?: boolean;
   variant?: "default" | "ghost";
+  /**
+   * Open a short popup of likely picks first, with the full picker one click away.
+   * Defaults to on for the compact trigger (the composer) and off elsewhere.
+   */
+  quickPick?: boolean;
 }
+
+/** How many models the quick popup lists before "Browse all models". */
+const QUICK_PICK_LIMIT = 6;
 
 type Quantization = HierarchicalModelGroup["models"][number]["quantizations"][number];
 
@@ -152,8 +160,12 @@ export function ModelSelect({
   getCachedModels,
   compact = false,
   variant = "default",
+  quickPick = compact,
 }: ModelSelectProps) {
   const [open, setOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const quickRef = useRef<HTMLDivElement>(null);
   const [fetchedCached, setFetchedCached] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
@@ -177,12 +189,35 @@ export function ModelSelect({
   // Ask the GPU what it supports the first time the picker opens
   const f16Checked = useRef(false);
   useEffect(() => {
-    if (!open || f16Checked.current) return;
+    if ((!open && !quickOpen) || f16Checked.current) return;
     f16Checked.current = true;
     void detectF16Support().then((supportsF16) => {
       setDevice({ ...detectDevice(), ...(supportsF16 !== undefined && { supportsF16 }) });
     });
-  }, [open]);
+  }, [open, quickOpen]);
+
+  // Quick popup: close on outside press or Escape, and start with focus on the model in use
+  useEffect(() => {
+    if (!quickOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setQuickOpen(false);
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setQuickOpen(false);
+      rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    const items = quickRef.current?.querySelectorAll<HTMLButtonElement>("[data-quick-item]");
+    const current = quickRef.current?.querySelector<HTMLButtonElement>("[data-current]");
+    (current ?? items?.[0])?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [quickOpen]);
 
   const allModels = useMemo(() => {
     const models: PickerModel[] = [];
@@ -280,6 +315,23 @@ export function ModelSelect({
     return result;
   }, [allModels, searchTerm, activeFilter, device, cached]);
 
+  // The quick popup: the model in use, then recommendations, then anything already downloaded
+  const quickModels = useMemo(() => {
+    const byId = new Map(allModels.map((model) => [model.id, model]));
+    const recommended = recommendModels(device, (id) => byId.get(id)?.build.vramMB)
+      .map((id) => byId.get(id))
+      .filter((model): model is PickerModel => model !== undefined);
+    const downloaded = allModels.filter((model) =>
+      model.quantizations.some((q) => cached.has(q.modelId)),
+    );
+    const ordered = [
+      ...allModels.filter((model) => model.isCurrent),
+      ...recommended,
+      ...downloaded,
+    ];
+    return [...new Set(ordered)].slice(0, QUICK_PICK_LIMIT);
+  }, [allModels, device, cached]);
+
   const rowKeys = useMemo(
     () => sections.flatMap((section) => section.models.map((model) => `${section.id}/${model.id}`)),
     [sections],
@@ -302,6 +354,7 @@ export function ModelSelect({
     (modelId: string) => {
       if (modelId !== value) onChange(modelId);
       setOpen(false);
+      setQuickOpen(false);
     },
     [onChange, value],
   );
@@ -338,17 +391,35 @@ export function ModelSelect({
     }
   };
 
+  const handleQuickKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = [
+      ...(quickRef.current?.querySelectorAll<HTMLButtonElement>("[data-quick-item]") ?? []),
+    ];
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    items[(index + delta + items.length) % items.length]?.focus();
+  };
+
   const selectedLabel = modelIdMap?.[value] || value;
   const selectedIsCached = cached.has(value);
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger asChild>
+      <div className={styles.root} ref={rootRef}>
         <button
           type="button"
           disabled={disabled}
           className={`${styles.trigger} ${compact ? styles.triggerCompact : ""} ${variant === "ghost" ? styles.triggerGhost : ""}`}
           aria-label={`Model: ${selectedLabel}. Change model`}
+          aria-haspopup="dialog"
+          aria-expanded={quickPick ? quickOpen : open}
+          onClick={() => {
+            if (quickPick) setQuickOpen((previous) => !previous);
+            else handleOpenChange(true);
+          }}
         >
           <span className={styles.triggerValue}>
             <span className={styles.triggerLabel}>{selectedLabel}</span>
@@ -368,7 +439,76 @@ export function ModelSelect({
             <ChevronDownIcon />
           </span>
         </button>
-      </Dialog.Trigger>
+
+        {quickOpen && (
+          <>
+            <div className={styles.quickBackdrop} aria-hidden="true" />
+            <div
+              ref={quickRef}
+              className={styles.quick}
+              role="dialog"
+              aria-label="Switch model"
+              onKeyDown={handleQuickKeyDown}
+            >
+              <div className={styles.quickHead}>Switch model</div>
+              <div className={styles.quickList}>
+                {quickModels.map((model) => {
+                  const download = formatSize(model.downloadMB);
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      data-quick-item
+                      data-current={model.isCurrent || undefined}
+                      className={`${styles.quickItem} ${model.isCurrent ? styles.quickItemCurrent : ""}`}
+                      onClick={() => choose(model.build.modelId)}
+                    >
+                      <span className={styles.rowInfo}>
+                        <span className={styles.rowTitle}>
+                          <span className={styles.rowName}>{model.name}</span>
+                          {model.isCurrent && <span className={styles.current}>In use</span>}
+                        </span>
+                        <span className={styles.rowMeta}>
+                          {model.isCached ? (
+                            <span className={styles.metaReady}>
+                              <CheckmarkSmallIcon />
+                              Downloaded
+                            </span>
+                          ) : (
+                            download && (
+                              <span title="Approximate download size">
+                                <DownloadIcon />~{download}
+                              </span>
+                            )
+                          )}
+                          {model.tags.includes("tools") && <span>Tools</span>}
+                        </span>
+                      </span>
+                      <span className={styles.ratings}>
+                        <Rating label="Smarts" value={model.ratings.smarts} />
+                        <Rating label="Speed" value={model.ratings.speed} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                data-quick-item
+                className={styles.quickBrowse}
+                onClick={() => {
+                  setQuickOpen(false);
+                  handleOpenChange(true);
+                }}
+              >
+                <SearchIcon />
+                <span>Browse all {allModels.length} models</span>
+                <span className={styles.quickBrowseHint}>Search, filter and compare</span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
 
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />

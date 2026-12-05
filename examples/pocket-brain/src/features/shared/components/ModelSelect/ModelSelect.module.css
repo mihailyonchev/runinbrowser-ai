@@ -606,3 +606,176 @@
     transition: none;
   }
 }
+
+/* Quick popup: a short list anchored to the trigger, with the full picker one click away */
+.root {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.quickBackdrop {
+  display: none;
+}
+
+.quick {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  animation: quickPop 0.14s ease;
+}
+
+@keyframes quickPop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.quickHead {
+  padding: 12px 14px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.quickList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 6px 6px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+}
+
+.quickItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quickItem:hover,
+.quickItem:focus-visible {
+  background: var(--color-brand-soft);
+  outline: none;
+}
+
+/* The popup is narrow, so ratings always stack and the info column keeps its room */
+.quickItem .rowInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.quickItem .ratings {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.quickItemCurrent {
+  border-color: var(--color-brand-border);
+}
+
+.quickBrowse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-inset);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quickBrowse:hover,
+.quickBrowse:focus-visible {
+  background: var(--color-brand-soft);
+  outline: none;
+}
+
+.quickBrowse svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-muted);
+}
+
+.quickBrowseHint {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* On a phone the popup becomes a sheet that slides up from the bottom */
+@media (max-width: 600px) {
+  .quickBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .quick {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: quickSheet 0.2s ease;
+  }
+
+  .quickList {
+    max-height: 60vh;
+  }
+
+  .quickBrowseHint {
+    display: none;
+  }
+}
+
+@keyframes quickSheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick {
+    animation: none;
+  }
+}
