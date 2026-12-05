@@ -1,91 +1,173 @@
-import type { MLCModelId } from "runinbrowser-ai";
-import { Message } from "../Message";
+import { useMemo } from "react";
+import type { RefObject } from "react";
+import type { ChatMessage, MLCModelIdLike } from "runinbrowser-ai";
+import { AssistantTurn, UserMessage } from "../Message";
+import type { AssistantStep } from "../Message";
 import { ChatBox } from "../ChatBox/ChatBox";
-import { Input } from "../Input/Input";
-import { InputContainer } from "../InputContainer/InputContainer";
-import { SuggestedActions } from "../SuggestedActions/SuggestedActions";
+import { Composer } from "../Composer/Composer";
+import { ToolsPopover } from "../ToolsPopover/ToolsPopover";
+import { TimerBar } from "../TimerBar/TimerBar";
 import { ModelSelect } from "../../../shared/components/ModelSelect";
 import { LoadingState } from "../LoadingState";
+import { LightbulbIcon } from "~assets/icons";
+import type { BuiltinTool, Suggestion } from "../../tools/builtinTools";
+import chipStyles from "../ToolsPopover/ToolsPopover.module.css";
 import styles from "./ChatArea.module.css";
 
-type ChatMessage = {
-  id: string;
-  role: "system" | "user" | "assistant";
-  content: string;
-  meta?: { stopReason?: string; usage?: unknown };
-};
+type GroupedModels = ReturnType<
+  typeof import("../../../../config/models").buildGroupedModelsFromMLC
+>;
+
+export interface ContextUsage {
+  used: number;
+  limit: number;
+}
 
 export interface ChatAreaProps {
   messages: ChatMessage[];
   isStreaming: boolean;
+  chatError?: Error | null | undefined;
   input: string;
   onInputChange: (value: string) => void;
-  onSend: () => Promise<void>;
+  onSend: () => void;
   onStop: () => void;
-  selectedModel: MLCModelId;
-  onModelChange: (model: MLCModelId) => void;
-  hierarchicalGroups: ReturnType<
-    typeof import("../../../../config/models").buildGroupedModelsFromMLC
-  >["groups"];
-  modelIdMap: ReturnType<
-    typeof import("../../../../config/models").buildGroupedModelsFromMLC
-  >["modelIdMap"];
+  onRegenerate: () => void;
+  /** Replace the user message with this id and regenerate from there. */
+  onEditMessage: (messageId: string, text: string) => void;
+  composerRef: RefObject<HTMLTextAreaElement | null>;
+  selectedModel: MLCModelIdLike;
+  onModelChange: (model: MLCModelIdLike) => void;
+  hierarchicalGroups: GroupedModels["groups"];
+  modelIdMap: GroupedModels["modelIdMap"];
   cachedModelIds: Set<string>;
-  loadingCachedModels: boolean;
   getCachedModels: () => Promise<string[]>;
-  isWebGPUSupported: boolean;
-  onWebGPUModalOpen: () => void;
   loading: boolean;
   loadingProgress?: number | null | undefined;
   loadingText?: string | undefined;
   loadError?: Error | null | undefined;
-  currentModelName?: string | undefined;
+  currentModelName: string;
   onRetryLoad?: (() => void) | undefined;
-  onSuggestedActionSelect?: ((text: string) => Promise<void>) | undefined;
+  onSuggestionSelect: (text: string) => void;
+  suggestions: Suggestion[];
+  /** Tool calling: whether the selected model supports it, and what the user switched on. */
+  toolsSupported: boolean;
+  toolsEnabled: boolean;
+  onToolsToggle: (enabled: boolean) => void;
+  tools: BuiltinTool[];
+  disabledTools: ReadonlySet<string>;
+  onToggleTool: (name: string) => void;
+  /** Reasoning toggle, for models that can skip their thinking phase. */
+  thinkingSupported: boolean;
+  thinkingEnabled: boolean;
+  onThinkingToggle: (enabled: boolean) => void;
+  /** Estimated tokens the conversation occupies in the model's context window. */
+  contextUsage: ContextUsage | null;
+}
+
+type Turn =
+  | { kind: "user"; message: ChatMessage }
+  | { kind: "assistant"; id: string; steps: AssistantStep[] };
+
+/**
+ * Group raw messages into what a person perceives as turns: one user message, then everything
+ * the model did in response (tool calls and their results included).
+ */
+function buildTurns(messages: ChatMessage[]): Turn[] {
+  const turns: Turn[] = [];
+  let current: Extract<Turn, { kind: "assistant" }> | null = null;
+  for (const message of messages) {
+    if (message.role === "system") continue;
+    if (message.role === "user") {
+      current = null;
+      turns.push({ kind: "user", message });
+    } else if (message.role === "tool") {
+      const lastStep = current?.steps[current.steps.length - 1];
+      if (lastStep) lastStep.toolResults = message.toolResults;
+    } else {
+      if (!current) {
+        current = { kind: "assistant", id: message.id, steps: [] };
+        turns.push(current);
+      }
+      current.steps.push({ message });
+    }
+  }
+  return turns;
+}
+
+function ContextRing({ usage }: { usage: ContextUsage }) {
+  const ratio = Math.min(1, usage.used / usage.limit);
+  const radius = 8;
+  const circumference = 2 * Math.PI * radius;
+  const level = ratio > 0.9 ? "high" : ratio > 0.7 ? "medium" : "low";
+  const label = `About ${usage.used.toLocaleString()} of ${usage.limit.toLocaleString()} tokens of context used${
+    level === "high" ? ". Start a new chat soon: the model is close to its limit." : ""
+  }`;
+  return (
+    <span className={styles.contextRing} data-level={level} title={label} aria-label={label}>
+      <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+        <circle cx="11" cy="11" r={radius} className={styles.contextTrack} />
+        <circle
+          cx="11"
+          cy="11"
+          r={radius}
+          className={styles.contextValue}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - ratio)}
+        />
+      </svg>
+      <span className={styles.contextLabel}>{Math.round(ratio * 100)}%</span>
+    </span>
+  );
 }
 
 export function ChatArea({
   messages,
   isStreaming,
+  chatError,
   input,
   onInputChange,
   onSend,
   onStop,
+  onRegenerate,
+  onEditMessage,
+  composerRef,
   selectedModel,
   onModelChange,
   hierarchicalGroups,
   modelIdMap,
   cachedModelIds,
-  loadingCachedModels,
   getCachedModels,
-  isWebGPUSupported,
-  onWebGPUModalOpen,
   loading,
   loadingProgress = null,
   loadingText = "",
   loadError,
-  currentModelName = "",
+  currentModelName,
   onRetryLoad,
-  onSuggestedActionSelect,
+  onSuggestionSelect,
+  suggestions,
+  toolsSupported,
+  toolsEnabled,
+  onToolsToggle,
+  tools,
+  disabledTools,
+  onToggleTool,
+  thinkingSupported,
+  thinkingEnabled,
+  onThinkingToggle,
+  contextUsage,
 }: ChatAreaProps) {
-  const handleSuggestedActionSelect = async (text: string) => {
-    if (!isWebGPUSupported) {
-      onWebGPUModalOpen();
-      return;
-    }
-    if (onSuggestedActionSelect) {
-      await onSuggestedActionSelect(text);
-    }
-  };
-
-  const isEmpty = messages.length === 0;
-  const showLoadingState = loading || loadError;
+  const turns = useMemo(() => buildTurns(messages), [messages]);
+  const isEmpty = turns.length === 0;
+  const showLoadingState = loading || !!loadError;
+  const toolsActive = toolsSupported && toolsEnabled;
+  const busy = isStreaming || loading;
+  const lastTurnIndex = turns.length - 1;
 
   return (
-    <>
-      <ChatBox className={styles.chatBox} isEmpty={isEmpty && !showLoadingState}>
+    <div className={styles.area}>
+      <ChatBox isEmpty={isEmpty || showLoadingState}>
         {showLoadingState ? (
-          <div className={styles.loadingStateContainer}>
+          <div className={styles.centered}>
             <LoadingState
               modelName={currentModelName}
               progress={loadingProgress}
@@ -96,69 +178,142 @@ export function ChatArea({
           </div>
         ) : isEmpty ? (
           <div className={styles.emptyState}>
-            <div className={styles.emptyStateIcon}>💬</div>
-            <h2 className={styles.emptyStateTitle}>Start a conversation</h2>
-            <p className={styles.emptyStateSubtitle}>
-              Ask me anything. I run entirely in your browser—no data leaves your device.
+            <div className={styles.mark} aria-hidden="true" />
+            <h2 className={styles.emptyTitle}>
+              {toolsActive ? "What should we get done?" : "What's on your mind?"}
+            </h2>
+            <p className={styles.emptySubtitle}>
+              <strong>{currentModelName}</strong> runs entirely on this device.
+              {toolsActive
+                ? " It can calculate, convert, keep notes and set timers for you."
+                : " Nothing you type leaves your browser."}
             </p>
+            <div className={styles.suggestions}>
+              {suggestions.map((suggestion) => (
+                <button
+                  key={suggestion.prompt}
+                  type="button"
+                  className={`${styles.suggestion} ${suggestion.featured ? styles.suggestionFeatured : ""}`}
+                  onClick={() => onSuggestionSelect(suggestion.prompt)}
+                >
+                  <span className={styles.suggestionIcon} aria-hidden="true">
+                    {suggestion.icon}
+                  </span>
+                  <span className={styles.suggestionText}>
+                    <span className={styles.suggestionTitle}>{suggestion.title}</span>
+                    <span className={styles.suggestionPrompt}>
+                      {suggestion.featured
+                        ? "A quick way to get a feel for this model"
+                        : suggestion.prompt}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <>
-            {messages.map((message) => (
-              <Message key={message.id} text={message.content} isUser={message.role === "user"} />
-            ))}
+            {turns.map((turn, index) => {
+              const isLast = index === lastTurnIndex;
+              if (turn.kind === "user") {
+                return (
+                  <UserMessage
+                    key={turn.message.id}
+                    message={turn.message}
+                    onEdit={
+                      busy ? undefined : (text: string) => onEditMessage(turn.message.id, text)
+                    }
+                  />
+                );
+              }
+              return (
+                <AssistantTurn
+                  key={turn.id}
+                  steps={turn.steps}
+                  isStreaming={isStreaming && isLast}
+                  onRegenerate={isLast && !busy ? onRegenerate : undefined}
+                />
+              );
+            })}
+            {chatError && !isStreaming && (
+              <div className={styles.chatError} role="alert">
+                <strong>Generation failed.</strong> {chatError.message}
+              </div>
+            )}
           </>
         )}
       </ChatBox>
 
-      {/* Input area */}
-      <div className={styles.inputArea}>
-        {messages.length === 0 && !isStreaming && !showLoadingState && onSuggestedActionSelect && (
-          <div className={styles.suggestedActionsWrapper}>
-            <SuggestedActions
-              onSelect={handleSuggestedActionSelect}
-              disabled={loadingCachedModels}
-            />
-          </div>
-        )}
-        <div className={styles.inputWrapper}>
-          <InputContainer>
-            <Input
-              value={input}
-              onChange={(e) => onInputChange(e.target.value)}
-              placeholder={
-                loadingCachedModels
-                  ? "Initializing..."
-                  : loading
-                    ? "Model is loading..."
-                    : loadError
-                      ? "Model failed to load"
-                      : "Message Pocket Brain..."
-              }
-              disabled={loadingCachedModels || loading || !!loadError}
-              onSend={onSend}
-              sendDisabled={!input.trim() || loadingCachedModels || loading || !!loadError}
-              isStreaming={isStreaming}
-              onStop={onStop}
-              leftActions={
+      <div className={styles.dock}>
+        <div className={styles.dockInner}>
+          <TimerBar />
+          <Composer
+            value={input}
+            onChange={onInputChange}
+            onSend={onSend}
+            onStop={onStop}
+            isStreaming={isStreaming}
+            textareaRef={composerRef}
+            placeholder={
+              loading
+                ? "Loading the model…"
+                : loadError
+                  ? "The model failed to load"
+                  : toolsActive
+                    ? "Ask anything, or give it a task"
+                    : "Ask anything"
+            }
+            disabled={loading || !!loadError}
+            sendDisabled={!input.trim() || loading || !!loadError}
+            leftActions={
+              <>
                 <ModelSelect
                   hierarchicalGroups={hierarchicalGroups}
                   modelIdMap={modelIdMap}
                   value={selectedModel}
-                  onChange={(v) => onModelChange(v as MLCModelId)}
+                  onChange={onModelChange}
                   cachedModelIds={cachedModelIds}
-                  loadingCachedModels={loadingCachedModels}
                   compact={true}
                   variant="ghost"
-                  disabled={loadingCachedModels}
+                  disabled={busy}
                   getCachedModels={getCachedModels}
                 />
-              }
-            />
-          </InputContainer>
+                <ToolsPopover
+                  supported={toolsSupported}
+                  enabled={toolsEnabled}
+                  onEnabledChange={onToolsToggle}
+                  tools={tools}
+                  disabledTools={disabledTools}
+                  onToggleTool={onToggleTool}
+                  disabled={isStreaming}
+                />
+                {thinkingSupported && (
+                  <button
+                    type="button"
+                    className={`${chipStyles.chip} ${thinkingEnabled ? chipStyles.chipActive : ""}`}
+                    onClick={() => onThinkingToggle(!thinkingEnabled)}
+                    disabled={isStreaming}
+                    aria-pressed={thinkingEnabled}
+                    title={
+                      thinkingEnabled
+                        ? "Thinking is on: the model reasons before answering"
+                        : "Thinking is off: faster, more direct answers"
+                    }
+                  >
+                    <LightbulbIcon />
+                    <span className={chipStyles.chipLabel}>Think</span>
+                  </button>
+                )}
+              </>
+            }
+            rightActions={contextUsage && <ContextRing usage={contextUsage} />}
+          />
+          <p className={styles.footnote}>
+            Runs on your device. Small models make mistakes, so check anything important.
+          </p>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

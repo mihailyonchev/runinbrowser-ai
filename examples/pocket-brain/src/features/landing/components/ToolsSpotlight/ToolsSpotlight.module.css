@@ -1,0 +1,151 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 72px;
+  align-items: center;
+}
+
+.intro {
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+  margin: 36px 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.fact {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fact dt {
+  margin-bottom: 4px;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.fact dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--color-text);
+}
+
+.panel {
+  border: 1px solid var(--color-border-hover);
+  border-radius: 20px;
+  background: var(--color-background);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.panelNote {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-success-bg);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.tool {
+  display: flex;
+  gap: 12px;
+  padding: 14px 12px;
+  border-radius: 12px;
+  min-width: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.tool:hover {
+  background: var(--color-surface-hover);
+}
+
+.toolIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  flex-shrink: 0;
+}
+
+.toolIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.toolBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.toolName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.toolExample {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.panelFooter {
+  margin: 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 520px) {
+  .tools {
+    grid-template-columns: 1fr;
+  }
+
+  .tool {
+    padding: 12px;
+  }
+}

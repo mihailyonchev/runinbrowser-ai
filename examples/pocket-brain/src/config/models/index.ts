@@ -1,6 +1,20 @@
 import models from "./mlc-models.json";
 import type { ModelConfig, MLCConfig, GroupedModels, ModelType } from "./types";
 import { prebuiltAppConfig } from "runinbrowser-ai";
+import { customModels } from "./custom-models";
+import { getModelTags } from "./capabilities";
+
+export { customModels, BOTPSY_DEFAULT_MODEL_ID } from "./custom-models";
+export {
+  getBaseModelName,
+  getModelTags,
+  modelSupportsTools,
+  modelSupportsThinkingToggle,
+} from "./capabilities";
+export type { ModelTag } from "./capabilities";
+
+/** Groups listed first in the model picker, in this order. Everything else is alphabetical. */
+const PINNED_GROUPS = ["QVAC"];
 
 type RawModelConfig = {
   engine: "mlc" | "transformers";
@@ -202,8 +216,8 @@ export function buildGroupedModelsFromMLC(): {
     >
   >();
 
-  // Iterate through all models in prebuiltAppConfig
-  for (const entry of prebuiltAppConfig.model_list) {
+  // Custom models first, then everything WebLLM ships prebuilt
+  for (const entry of [...customModels, ...prebuiltAppConfig.model_list]) {
     const { model_id, group } = entry;
 
     // Skip if group is not defined
@@ -245,16 +259,7 @@ export function buildGroupedModelsFromMLC(): {
 
   // Convert the map structure to the final groups array
   for (const [groupName, modelsMap] of groupMap.entries()) {
-    const groupModels: Array<{
-      id: string;
-      name: string;
-      tags?: string[] | undefined;
-      quantizations: Array<{
-        value: string;
-        label: string;
-        modelId: string;
-      }>;
-    }> = [];
+    const groupModels: (typeof groups)[number]["models"] = [];
 
     for (const [baseModel, quantizations] of modelsMap.entries()) {
       if (quantizations.length > 0) {
@@ -266,10 +271,13 @@ export function buildGroupedModelsFromMLC(): {
           return a.modelId.localeCompare(b.modelId);
         });
 
+        const tags = Array.from(
+          new Set([...(modelNameToTags[baseModel] ?? []), ...getModelTags(baseModel)]),
+        );
         groupModels.push({
           id: baseModel,
           name: baseModel,
-          tags: modelNameToTags[baseModel],
+          ...(tags.length > 0 && { tags }),
           quantizations: quantizations,
         });
       }
@@ -287,8 +295,12 @@ export function buildGroupedModelsFromMLC(): {
     }
   }
 
-  // Sort groups by label for consistent ordering
-  groups.sort((a, b) => a.label.localeCompare(b.label));
+  // Pinned groups first, then by label for consistent ordering
+  const pinRank = (label: string) => {
+    const index = PINNED_GROUPS.indexOf(label);
+    return index === -1 ? PINNED_GROUPS.length : index;
+  };
+  groups.sort((a, b) => pinRank(a.label) - pinRank(b.label) || a.label.localeCompare(b.label));
 
   return { groups, modelIdMap };
 }

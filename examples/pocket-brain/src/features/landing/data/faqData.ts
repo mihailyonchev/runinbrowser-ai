@@ -26,6 +26,21 @@ export const faqItems: FAQItem[] = [
       "Our goal is maximum accessibility - no installations required, just open a link and run it. While browser environments can be more limited in memory management, especially on mobile, we are exploring native wrappers for the future to improve reliability. For now, we're focused on pushing the limits of what's possible directly in the web.",
   },
   {
+    question: "Which models can I run?",
+    answer:
+      "Nearly 70 open models, from tiny ones that fit a phone (SmolLM2, LFM2.5, Qwen3.5-0.8B) to larger ones for laptops with a capable GPU (Qwen3.5-9B, Llama-3.1-8B). The newest addition is QVAC BotPsy-0.8B from Tether AI Research, a small model trained specifically for tool calling.",
+  },
+  {
+    question: "What are tools, and do they send my data anywhere?",
+    answer:
+      "Tools let the model do things instead of guessing: run a calculation, convert units, set a timer, check today's date, read your battery level, or save and look up notes. Every built-in tool is a small piece of code that runs in your browser tab. None of them make network requests, so tool use stays as private as the chat itself. Tools work with models tagged “tools” in the model picker.",
+  },
+  {
+    question: "Where is my chat history stored?",
+    answer:
+      "In your browser's local storage on this device only. There is no account and no sync. You can delete single chats from the sidebar or erase everything from Settings.",
+  },
+  {
     question: "Which browsers are supported?",
     answer:
       "Pocket Brain works best in modern browsers that support WebGPU, including Chrome, Edge, Safari and Firefox. For best results, we recommend using the latest version of Chrome or Edge.",

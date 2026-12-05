@@ -361,3 +361,19 @@
   color: var(--color-surface);
   border-color: var(--color-text);
 }
+
+.tagBadge {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+}
+
+.tagBadgeNew {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--color-success);
+}

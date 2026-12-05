@@ -6,19 +6,39 @@ import styles from "./SupportModal.module.css";
 interface SupportModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** "prompt" is the one-time nudge shown after a new user's first couple of replies. */
+  variant?: "default" | "prompt";
 }
 
-export const SupportModal: React.FC<SupportModalProps> = ({ open, onOpenChange }) => {
+export const SupportModal: React.FC<SupportModalProps> = ({
+  open,
+  onOpenChange,
+  variant = "default",
+}) => {
+  const isPrompt = variant === "prompt";
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.dialogOverlay} />
         <Dialog.Content className={styles.dialogContent}>
-          <Dialog.Title className={styles.dialogTitle}>Support Pocket Brain</Dialog.Title>
+          <Dialog.Title className={styles.dialogTitle}>
+            {isPrompt ? "Enjoying Pocket Brain?" : "Support Pocket Brain"}
+          </Dialog.Title>
           <Dialog.Description className={styles.dialogDescription}>
-            Pocket Brain is a free, open-source project built for a privacy-first web.
-            <br />
-            Support the creator by subscribing to his journey!
+            {isPrompt ? (
+              <>
+                I've spent months building it in my free time since 2025, and it is free and open
+                source.
+                <br />
+                If it's useful to you, a subscribe or a star helps me keep going.
+              </>
+            ) : (
+              <>
+                Pocket Brain is a free, open-source project built for a privacy-first web.
+                <br />
+                Support the creator by subscribing to his journey!
+              </>
+            )}
           </Dialog.Description>
 
           <div className={styles.actions}>
@@ -45,7 +65,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({ open, onOpenChange }
 
           <div className={styles.footer}>
             <button className={styles.dismissButton} onClick={() => onOpenChange(false)}>
-              No thanks, I'm not supporting
+              {isPrompt ? "Maybe later" : "No thanks, I'm not supporting"}
             </button>
           </div>
 

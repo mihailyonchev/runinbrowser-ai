@@ -381,6 +381,16 @@ export function ModelSelect({
                         >
                           <span className={styles.itemLabel}>{model.name}</span>
                           <div className={styles.itemMeta}>
+                            {model.tags
+                              ?.filter((tag) => tag === "new" || tag === "tools")
+                              .map((tag) => (
+                                <span
+                                  key={tag}
+                                  className={`${styles.tagBadge} ${tag === "new" ? styles.tagBadgeNew : ""}`}
+                                >
+                                  {tag}
+                                </span>
+                              ))}
                             {isCachedDefault && (
                               <span
                                 className={styles.itemBadge}

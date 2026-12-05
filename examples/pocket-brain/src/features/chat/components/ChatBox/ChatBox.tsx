@@ -9,14 +9,7 @@ export interface ChatBoxProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const ChatBox = ({ children, className, isEmpty, ...props }: ChatBoxProps) => {
-  const chatBoxClasses = [
-    styles.chatBox,
-    "custom-scrollbar",
-    isEmpty && styles.chatBoxEmpty,
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const chatBoxClasses = [styles.chatBox, className].filter(Boolean).join(" ");
 
   const { scrollRef, isAtBottom, disableAutoScroll, scrollToBottom } = useAutoScroll({
     content: children,
@@ -27,7 +20,7 @@ export const ChatBox = ({ children, className, isEmpty, ...props }: ChatBoxProps
     <div className={chatBoxClasses} {...props}>
       <div
         ref={scrollRef}
-        className={`${styles.chatInner} ${isEmpty ? styles.chatInnerEmpty : ""}`}
+        className={`custom-scrollbar ${styles.chatInner} ${isEmpty ? styles.chatInnerEmpty : ""}`}
         onWheel={disableAutoScroll}
         onTouchMove={disableAutoScroll}
       >

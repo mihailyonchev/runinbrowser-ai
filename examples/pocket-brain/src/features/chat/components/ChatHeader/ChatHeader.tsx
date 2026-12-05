@@ -1,50 +1,109 @@
 import { useNavigate } from "react-router-dom";
 import styles from "./ChatHeader.module.css";
-import { SettingsIcon, HelpCircleIcon } from "~assets/icons";
+import { HelpCircleIcon, NewChatIcon, SearchIcon, SettingsIcon, SidebarIcon } from "~assets/icons";
+
+export type ModelStatus = "ready" | "loading" | "idle";
 
 export interface ChatHeaderProps {
+  modelName: string;
+  modelStatus: ModelStatus;
+  /** 0 to 1 while loading, when known. */
+  loadProgress?: number | null | undefined;
+  /** Whether the weights are already on this device. */
+  modelCached: boolean;
   onSettingsClick: () => void;
   onSupportClick: () => void;
   onFAQClick: () => void;
+  onMenuClick: () => void;
+  onNewChatClick: () => void;
+  onPaletteClick: () => void;
 }
 
-export function ChatHeader({ onSettingsClick, onSupportClick, onFAQClick }: ChatHeaderProps) {
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function ChatHeader({
+  modelName,
+  modelStatus,
+  loadProgress,
+  modelCached,
+  onSettingsClick,
+  onSupportClick,
+  onFAQClick,
+  onMenuClick,
+  onNewChatClick,
+  onPaletteClick,
+}: ChatHeaderProps) {
   const navigate = useNavigate();
+  const statusText =
+    modelStatus === "ready"
+      ? "Ready"
+      : modelStatus === "loading"
+        ? loadProgress != null
+          ? `Loading ${Math.round(loadProgress * 100)}%`
+          : "Loading"
+        : modelCached
+          ? "On device"
+          : "Downloads on first message";
 
   return (
     <header className={styles.header}>
-      <div className={styles.headerContent}>
-        <h1 className={styles.brandName} onClick={() => navigate("/")}>
+      <div className={styles.left}>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Toggle sidebar"
+          title={`Toggle sidebar (${isMac ? "⌘" : "Ctrl+"}B)`}
+          onClick={onMenuClick}
+        >
+          <SidebarIcon />
+        </button>
+        <button
+          type="button"
+          className={`${styles.iconButton} ${styles.mobileOnly}`}
+          aria-label="New chat"
+          onClick={onNewChatClick}
+        >
+          <NewChatIcon />
+        </button>
+        <button type="button" className={styles.brand} onClick={() => navigate("/")}>
           Pocket Brain
-        </h1>
-        <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.supportButton}
-            onClick={onSupportClick}
-            aria-label="Support the project"
-          >
-            <span>❤️</span>
-            <span className={styles.supportText}>Support</span>
-          </button>
-          <div className={styles.divider} />
-          <button
-            type="button"
-            className={styles.settingsButton}
-            aria-label="FAQ"
-            onClick={onFAQClick}
-          >
-            <HelpCircleIcon />
-          </button>
-          <button
-            type="button"
-            className={styles.settingsButton}
-            aria-label="Settings"
-            onClick={onSettingsClick}
-          >
-            <SettingsIcon />
-          </button>
+        </button>
+        <div
+          className={styles.status}
+          data-status={modelStatus}
+          title={`${modelName}: ${statusText}`}
+        >
+          <span className={styles.statusDot} />
+          <span className={styles.statusModel}>{modelName}</span>
+          <span className={styles.statusText}>{statusText}</span>
         </div>
+      </div>
+
+      <div className={styles.right}>
+        <button
+          type="button"
+          className={styles.paletteButton}
+          onClick={onPaletteClick}
+          aria-label="Open command palette"
+        >
+          <SearchIcon />
+          <span className={styles.paletteLabel}>Search or run a command</span>
+          <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
+        <button type="button" className={styles.supportButton} onClick={onSupportClick}>
+          Support
+        </button>
+        <button type="button" className={styles.iconButton} aria-label="FAQ" onClick={onFAQClick}>
+          <HelpCircleIcon />
+        </button>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Settings"
+          onClick={onSettingsClick}
+        >
+          <SettingsIcon />
+        </button>
       </div>
     </header>
   );

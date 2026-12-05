@@ -1,6 +1,6 @@
 {
   "name": "runinbrowser-ai",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "Run AI models in the browser with React hooks",
   "main": "./dist/index.cjs",
@@ -11,6 +11,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./zod": {
+      "types": "./dist/zod.d.ts",
+      "import": "./dist/zod.js",
+      "require": "./dist/zod.cjs"
     }
   },
   "files": [
@@ -71,10 +76,14 @@
     "url": "https://github.com/insertmike/runinbrowser-ai/issues"
   },
   "peerDependencies": {
-    "react": ">=16.8.0"
+    "react": ">=16.8.0",
+    "zod": ">=4.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "zod": {
       "optional": true
     }
   },
@@ -88,10 +97,11 @@
     "tsup": "^8.5.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.2"
+    "typescript-eslint": "^8.46.2",
+    "zod": "^4.4.3"
   },
   "dependencies": {
-    "@mlc-ai/web-llm": "0.2.79",
+    "@mlc-ai/web-llm": "0.2.89",
     "debug": "^4.4.0"
   }
 }

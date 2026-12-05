@@ -1,0 +1,148 @@
+.hero {
+  position: relative;
+  padding: 88px 0 96px;
+  overflow: hidden;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 46% at 50% 0%, var(--color-brand-soft) 0%, transparent 70%),
+    radial-gradient(
+      34% 30% at 82% 62%,
+      color-mix(in srgb, var(--color-teal) 9%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      34% 30% at 16% 66%,
+      color-mix(in srgb, var(--color-coral) 8%, transparent),
+      transparent 70%
+    );
+  pointer-events: none;
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  margin-bottom: 28px;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 999px;
+  background: var(--color-surface-elevated);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--transition-fast);
+}
+
+.badge:hover {
+  border-color: var(--color-brand-border);
+}
+
+.badge svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-muted);
+}
+
+.badgeTag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(38px, 7.2vw, 76px);
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  color: var(--color-text);
+}
+
+.titleGradient {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* keep descenders inside the clipped gradient */
+  padding-bottom: 0.08em;
+}
+
+.description {
+  max-width: 620px;
+  margin: 26px 0 34px;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.assurances {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.assurances li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.assurances svg {
+  width: 15px;
+  height: 15px;
+  color: var(--color-success);
+}
+
+.demo {
+  width: 100%;
+  max-width: 980px;
+  margin-top: 64px;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    padding: 56px 0 64px;
+  }
+
+  .demo {
+    margin-top: 44px;
+  }
+
+  .buttons {
+    width: 100%;
+  }
+
+  .buttons > * {
+    flex: 1 1 200px;
+  }
+}

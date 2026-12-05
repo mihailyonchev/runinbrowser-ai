@@ -1,0 +1,127 @@
+.composer {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 22px;
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-md);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.composer:focus-within {
+  border-color: var(--color-brand-border);
+  box-shadow: var(--shadow-md), var(--shadow-glow);
+}
+
+.composerDisabled {
+  opacity: 0.7;
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 16px 18px 6px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  scrollbar-width: thin;
+}
+
+.textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+.textarea:disabled {
+  cursor: not-allowed;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 8px 10px;
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.right {
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.sendButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    transform 0.12s ease;
+}
+
+.sendButton:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+}
+
+.sendButton:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.sendButton:disabled {
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.stopButton {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.stopButton:hover:not(:disabled) {
+  background: var(--color-text);
+  opacity: 0.85;
+}
+
+.stopButton svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+@media (max-width: 600px) {
+  .composer {
+    border-radius: 20px;
+  }
+
+  .textarea {
+    padding: 14px 14px 4px;
+  }
+
+  .toolbar {
+    padding: 4px 6px 6px 6px;
+  }
+}

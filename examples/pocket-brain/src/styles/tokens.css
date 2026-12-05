@@ -206,3 +206,104 @@ body {
   --shadow-lg: var(--shadow-dark-lg);
   --shadow-xl: var(--shadow-dark-xl);
 }
+
+/* ------------------------------------------------------------------------------------------
+   Brand layer: one violet accent for interactive elements, plus the three-stop gradient that
+   is reserved for hero moments. Defined after the base themes so each theme can tune it.
+   ------------------------------------------------------------------------------------------ */
+:root {
+  --font-family-base:
+    "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-family-mono:
+    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-brand: #5b4ef0;
+  --color-brand-hover: #4a3ddb;
+  --color-brand-contrast: #ffffff;
+  --color-brand-soft: rgba(91, 78, 240, 0.09);
+  --color-brand-border: rgba(91, 78, 240, 0.28);
+  --color-brand-text: #4a3ddb;
+  --color-coral: #f0566b;
+  --color-teal: #14a89a;
+  --gradient-brand: linear-gradient(120deg, #6d5efc 0%, #f0566b 55%, #14a89a 100%);
+  --color-surface-inset: #f3f4f6;
+  --color-code-bg: #f6f7f9;
+  --shadow-glow: 0 0 0 4px rgba(91, 78, 240, 0.12);
+  --shadow-pop: 0 12px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+
+  /* Syntax highlighting */
+  --hl-keyword: #7c3aed;
+  --hl-string: #0f766e;
+  --hl-number: #b45309;
+  --hl-comment: #8b95a5;
+  --hl-function: #2563eb;
+  --hl-type: #be185d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-brand: #8f84ff;
+    --color-brand-hover: #a79eff;
+    --color-brand-contrast: #0b0c14;
+    --color-brand-soft: rgba(143, 132, 255, 0.12);
+    --color-brand-border: rgba(143, 132, 255, 0.32);
+    --color-brand-text: #b3abff;
+    --color-coral: #ff7a8a;
+    --color-teal: #4ecdc4;
+    --gradient-brand: linear-gradient(120deg, #9d93ff 0%, #ff7a8a 55%, #4ecdc4 100%);
+    --color-surface-inset: #0c1017;
+    --color-code-bg: #0c1017;
+    --shadow-glow: 0 0 0 4px rgba(143, 132, 255, 0.16);
+    --shadow-pop: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --hl-keyword: #c4b5fd;
+    --hl-string: #7dd3c8;
+    --hl-number: #fbbf77;
+    --hl-comment: #64748b;
+    --hl-function: #93c5fd;
+    --hl-type: #f9a8d4;
+  }
+}
+
+[data-theme="light"] {
+  --color-brand: #5b4ef0;
+  --color-brand-hover: #4a3ddb;
+  --color-brand-contrast: #ffffff;
+  --color-brand-soft: rgba(91, 78, 240, 0.09);
+  --color-brand-border: rgba(91, 78, 240, 0.28);
+  --color-brand-text: #4a3ddb;
+  --color-coral: #f0566b;
+  --color-teal: #14a89a;
+  --gradient-brand: linear-gradient(120deg, #6d5efc 0%, #f0566b 55%, #14a89a 100%);
+  --color-surface-inset: #f3f4f6;
+  --color-code-bg: #f6f7f9;
+  --shadow-glow: 0 0 0 4px rgba(91, 78, 240, 0.12);
+  --shadow-pop: 0 12px 40px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --hl-keyword: #7c3aed;
+  --hl-string: #0f766e;
+  --hl-number: #b45309;
+  --hl-comment: #8b95a5;
+  --hl-function: #2563eb;
+  --hl-type: #be185d;
+}
+
+[data-theme="dark"] {
+  --color-brand: #8f84ff;
+  --color-brand-hover: #a79eff;
+  --color-brand-contrast: #0b0c14;
+  --color-brand-soft: rgba(143, 132, 255, 0.12);
+  --color-brand-border: rgba(143, 132, 255, 0.32);
+  --color-brand-text: #b3abff;
+  --color-coral: #ff7a8a;
+  --color-teal: #4ecdc4;
+  --gradient-brand: linear-gradient(120deg, #9d93ff 0%, #ff7a8a 55%, #4ecdc4 100%);
+  --color-surface-inset: #0c1017;
+  --color-code-bg: #0c1017;
+  --shadow-glow: 0 0 0 4px rgba(143, 132, 255, 0.16);
+  --shadow-pop: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --hl-keyword: #c4b5fd;
+  --hl-string: #7dd3c8;
+  --hl-number: #fbbf77;
+  --hl-comment: #64748b;
+  --hl-function: #93c5fd;
+  --hl-type: #f9a8d4;
+}

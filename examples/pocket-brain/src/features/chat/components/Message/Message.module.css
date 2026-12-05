@@ -1,107 +1,354 @@
-/* Production-style message bubbles */
-.messageContainer {
-  padding: 16px 20px;
-  border-radius: 12px;
-  margin: 12px 0;
-  max-width: 85%;
+.row {
+  display: flex;
+  min-width: 0;
+  animation: rise 0.22s ease both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* --- User --- */
+.rowUser {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.userBubble {
+  max-width: min(82%, 560px);
+  padding: 10px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 15.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:global([data-theme="light"]) .userBubble {
+  background: var(--color-surface-inset);
+  border-color: transparent;
+}
+
+/* --- Assistant --- */
+.rowAssistant {
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 9px;
+  background: var(--gradient-brand);
   position: relative;
-  font-size: 15px;
-  line-height: 1.6;
-  word-wrap: break-word;
 }
 
-.messageContainer.isUser {
-  background: #3b82f6;
-  color: #ffffff;
-  margin-left: auto;
-  margin-right: 0;
-  border-radius: 18px 18px 4px 18px;
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--color-background);
+  opacity: 0.92;
 }
 
-.messageContainer.isAssistant {
-  background: #f3f4f6;
-  color: #111827;
-  margin-left: 0;
-  margin-right: auto;
-  border-radius: 18px 18px 18px 4px;
+/* While the model is answering, the mark comes alive: the gradient flows, the core
+   pulses like a heartbeat and a soft halo ripples outwards. */
+.avatar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--gradient-brand);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.messageContent {
-  display: block;
+.avatar[data-active] {
+  background-size: 300% 300%;
+  animation: avatarFlow 2.4s ease-in-out infinite;
 }
 
-.messageContent :global(p) {
-  margin: 0 0 12px 0;
+.avatar[data-active]::before {
+  animation: avatarHalo 1.6s ease-out infinite;
 }
 
-.messageContent :global(p:last-child) {
-  margin-bottom: 0;
+.avatar[data-active]::after {
+  animation: avatarCore 1.6s ease-in-out infinite;
 }
 
-.messageContent :global(code) {
-  background: rgba(0, 0, 0, 0.05);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.9em;
-  font-family: ui-monospace, monospace;
+@keyframes avatarFlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    transform: scale(1);
+  }
+  50% {
+    background-position: 100% 50%;
+    transform: scale(1.06);
+  }
 }
 
-.messageContainer.isUser .messageContent :global(code) {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+@keyframes avatarHalo {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+    filter: blur(5px);
+  }
 }
 
-.messageContent :global(pre) {
-  background: rgba(0, 0, 0, 0.05);
-  padding: 12px;
-  border-radius: 8px;
-  overflow-x: auto;
-  margin: 12px 0;
+@keyframes avatarCore {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(0.5);
+  }
+  40% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(0.62);
+  }
 }
 
-.messageContainer.isUser .messageContent :global(pre) {
-  background: rgba(255, 255, 255, 0.15);
+.assistantBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 1px;
 }
 
-.messageContent :global(pre code) {
-  background: transparent;
+.step {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step:empty {
+  display: none;
+}
+
+.toolCalls {
+  display: flex;
+  flex-direction: column;
+}
+
+.toolPending {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.typing {
+  display: inline-flex;
+  gap: 5px;
+  padding: 9px 0;
+}
+
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* --- Actions --- */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  min-height: 28px;
+}
+
+.actionsUser {
+  margin: 0 -4px 0 0;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.rowUser:hover .actionsUser,
+.actionsUser:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actionsUser {
+    opacity: 1;
+  }
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.timestamp {
-  margin-top: 6px;
-  font-size: 11px;
-  opacity: 0.6;
-  text-align: right;
+.actionButton:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
-.messageContainer.isAssistant .timestamp {
-  text-align: left;
+.actionButton svg {
+  width: 14px;
+  height: 14px;
 }
 
-/* Dark mode */
-:global([data-theme="dark"]) .messageContainer.isAssistant {
-  background: #1f2937;
-  color: #f9fafb;
+.stats {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
 }
 
-:global([data-theme="dark"]) .messageContainer.isUser {
-  background: #2563eb;
+/* --- Edit --- */
+.editBox {
+  width: min(100%, 560px);
+  border: 1px solid var(--color-brand-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-glow);
+  overflow: hidden;
 }
 
-:global([data-theme="dark"]) .messageContent :global(code) {
-  background: rgba(255, 255, 255, 0.1);
+.editInput {
+  display: block;
+  width: 100%;
+  padding: 12px 14px 4px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15.5px;
+  line-height: 1.55;
 }
 
-:global([data-theme="dark"]) .messageContent :global(pre) {
-  background: rgba(255, 255, 255, 0.05);
+.editActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 10px 14px;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .messageContainer {
-    max-width: 90%;
-    padding: 12px 16px;
-    font-size: 14px;
+.editHint {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.editCancel,
+.editSend {
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editCancel {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.editCancel:hover {
+  background: var(--color-surface-hover);
+}
+
+.editSend {
+  border: 1px solid transparent;
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+
+.editSend:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+}
+
+.editSend:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .rowAssistant {
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 8px;
+  }
+
+  .avatar::after {
+    inset: 7px;
+  }
+
+  .stats {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .typing span,
+  .avatar[data-active],
+  .avatar[data-active]::before,
+  .avatar[data-active]::after {
+    animation: none;
   }
 }

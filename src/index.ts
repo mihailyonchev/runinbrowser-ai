@@ -1,8 +1,34 @@
 // Core engines adapters
 export { MLCEngineAdapter } from "./core/engines/index";
+export type {
+  MLCEngineAdapterOptions,
+  MLCLoadModelOptions,
+  MLCModelIdLike,
+} from "./core/engines/mlc/mlc-engine-adapter";
+export type { ModelRecord } from "@mlc-ai/web-llm";
 
 // Hooks
-export { useChat, useMLCEngine, useWebGPUSupport } from "./hooks/index";
+export { useChat, useMLCEngine, useWebGPUSupport, useCompletion } from "./hooks/index";
+
+// Structured outputs
+export { generateStructured, StructuredOutputError } from "./core/structured";
+export type {
+  StructuredSchema,
+  StandardSchemaV1,
+  StandardSchemaIssue,
+  InferSchemaOutput,
+  GenerateStructuredOptions,
+} from "./core/structured";
+
+// Tool calling
+export {
+  buildToolsSystemPrompt,
+  parseToolCalls,
+  stripToolCalls,
+  executeToolCalls,
+  formatToolResponses,
+} from "./core/tools";
+export type { ToolDefinition, ToolCall, ToolResult, ToolParametersSchema } from "./core/tools";
 
 // Config
 export { MLC_MODEL_IDS, type MLCModelId } from "./config/index";
@@ -21,8 +47,12 @@ export type {
 export type {
   UseChatOptions,
   UseChatReturn,
+  ChatMessage,
+  ChatMessageRole,
   UseMLCEngineOptions,
   UseMLCEngineReturn,
+  UseCompletionOptions,
+  UseCompletionReturn,
 } from "./hooks/index";
 
 // Debug helper

@@ -1,79 +1,73 @@
-import { useState } from "react";
-import MarkdownIt from "markdown-it";
+import { useMemo, useState } from "react";
+import type { MouseEvent } from "react";
+import { ChevronRightIcon, LightbulbIcon } from "~assets/icons";
+import { renderMarkdown } from "../../utils/markdown";
+import { parseContent } from "./parseContent";
 import styles from "./MessageContent.module.css";
-
-// Initialize markdown-it
-const md = new MarkdownIt();
 
 interface MessageContentProps {
   content: string;
+  /** True while this message is still being generated. */
+  isStreaming?: boolean;
 }
 
-export function MessageContent({ content }: MessageContentProps) {
+/** Copy buttons inside rendered code blocks are plain HTML, so clicks are handled here. */
+function handleMarkdownClick(event: MouseEvent<HTMLDivElement>) {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-code]");
+  if (!button) return;
+  const code = button.closest(".pb-code")?.querySelector("code")?.textContent ?? "";
+  void navigator.clipboard.writeText(code).then(() => {
+    button.textContent = "Copied";
+    window.setTimeout(() => {
+      button.textContent = "Copy";
+    }, 1500);
+  });
+}
+
+export function Markdown({ text }: { text: string }) {
+  const html = useMemo(() => renderMarkdown(text), [text]);
+  return (
+    <div
+      className={`markdownContent ${styles.markdownContent}`}
+      onClick={handleMarkdownClick}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+export function MessageContent({ content, isStreaming = false }: MessageContentProps) {
   const [isThinkingVisible, setIsThinkingVisible] = useState(false);
-
-  // Add simple token counting function
-  const countTokens = (text: string): number => {
-    // This is a very basic approximation - for more accurate counts,
-    // you might want to use a proper tokenizer library
-    return Math.ceil(text.length / 4);
-  };
-
-  const parseContent = (text: string) => {
-    // Check if we have a partial thinking block
-    if (text.includes("<think>") && !text.includes("</think>")) {
-      const parts = text.split("<think>");
-      const thinkContent = parts[1] ?? "";
-      return {
-        thinking: thinkContent.trim(),
-        response: "",
-        isPartial: true,
-      };
-    }
-
-    // Check for complete thinking block
-    const thinkMatch = text.match(/<think>([\s\S]*?)<\/think>\s*([\s\S]*)/);
-    if (!thinkMatch || thinkMatch.length < 3) return { response: text };
-
-    return {
-      thinking: (thinkMatch[1] ?? "").trim(),
-      response: (thinkMatch[2] ?? "").trim(),
-      isPartial: false,
-    };
-  };
-
-  const renderMarkdown = (text: string) => {
-    if (!text) return null;
-    return (
-      <div
-        className={styles.markdownContent}
-        dangerouslySetInnerHTML={{ __html: md.render(text) }}
-      />
-    );
-  };
-
-  const { thinking, response, isPartial } = parseContent(content);
+  const { thinking, response, isThinking } = parseContent(content);
+  const isThinkingNow = isThinking && isStreaming;
 
   return (
-    <div>
+    <>
       {thinking && (
-        <div className={styles.thinkingDropdown}>
-          <div
-            className={styles.thinkingHeader}
+        <div className={styles.thinking}>
+          <button
+            type="button"
+            className={`${styles.thinkingHeader} ${isThinkingNow ? styles.thinkingActive : ""}`}
             onClick={() => setIsThinkingVisible(!isThinkingVisible)}
+            aria-expanded={isThinkingVisible}
           >
-            <span>💭 AI's Thinking Process {isPartial ? "(in progress...)" : ""}</span>
-            <span className={`${styles.icon} ${isThinkingVisible ? styles.open : ""}`}>▼</span>
-          </div>
+            <LightbulbIcon />
+            <span>{isThinkingNow ? "Thinking…" : "Thought process"}</span>
+            <ChevronRightIcon
+              className={`${styles.chevron} ${isThinkingVisible ? styles.chevronOpen : ""}`}
+            />
+          </button>
           {isThinkingVisible && (
-            <div className={styles.thinkingContent}>{renderMarkdown(thinking)}</div>
+            <div className={styles.thinkingContent}>
+              <Markdown text={thinking} />
+            </div>
           )}
         </div>
       )}
-      <div className={styles.responseContent}>
-        {renderMarkdown(response || (!thinking ? content : ""))}
-      </div>
-      <div className={styles.tokenCount}>~{countTokens(content)} tokens</div>
-    </div>
+      {response && (
+        <div className={styles.response}>
+          <Markdown text={response} />
+        </div>
+      )}
+    </>
   );
 }

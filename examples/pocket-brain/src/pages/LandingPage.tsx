@@ -1,42 +1,26 @@
 import { useState } from "react";
-import { ThemeSwitch } from "../features/shared/components/ThemeSwitch";
-
 import {
-  HeroSection,
-  FeaturesSection,
-  WhyItMattersSection,
-  ComparisonSection,
-  HowItWorksSection,
-  RoadmapSection,
-  NewsletterSection,
-  FAQSection,
-  CTASection,
+  Nav,
+  Hero,
+  ProofStrip,
+  Bento,
+  ToolsSpotlight,
+  DevSection,
+  Models,
+  Comparison,
+  Process,
+  FAQ,
+  Newsletter,
+  Closing,
+  QuickStart,
+  Verify,
 } from "../features/landing/components";
-import { YouTubeBehindScenesSection } from "../features/landing/components/YouTubeBehindScenesSection/YouTubeBehindScenesSection";
 import styles from "./LandingPage.module.css";
 
 export default function Landing() {
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
-
-  const scrollToDemo = () => {
-    document.getElementById("demo-section")?.scrollIntoView({
-      behavior: "smooth",
-    });
-  };
-
-  const scrollToGitHub = () => {
-    document.getElementById("github-section")?.scrollIntoView({
-      behavior: "smooth",
-    });
-  };
-
-  const scrollToBluePaper = () => {
-    document.getElementById("blue-paper-section")?.scrollIntoView({
-      behavior: "smooth",
-    });
-  };
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,23 +54,28 @@ export default function Landing() {
 
   return (
     <div className={styles.landingPage}>
-      <ThemeSwitch floating />
-      <HeroSection onScrollToDemo={scrollToDemo} onScrollToGitHub={scrollToGitHub} />
-      <FeaturesSection />
-      <WhyItMattersSection />
-      <ComparisonSection />
-      <HowItWorksSection />
-      <RoadmapSection />
-      <NewsletterSection
-        email={email}
-        setEmail={setEmail}
-        isSubmitting={isSubmitting}
-        submitStatus={submitStatus}
-        onSubmit={handleNewsletterSubmit}
-      />
-      <FAQSection />
-      <YouTubeBehindScenesSection />
-      <CTASection onScrollToBluePaper={scrollToBluePaper} />
+      <Nav />
+      <div>
+        <Hero />
+        <ProofStrip />
+        <QuickStart />
+        <Bento />
+        <Verify />
+        <ToolsSpotlight />
+        <Models />
+        <Comparison />
+        <Process />
+        <DevSection />
+        <FAQ />
+        <Newsletter
+          email={email}
+          setEmail={setEmail}
+          isSubmitting={isSubmitting}
+          submitStatus={submitStatus}
+          onSubmit={handleNewsletterSubmit}
+        />
+      </div>
+      <Closing />
     </div>
   );
 }

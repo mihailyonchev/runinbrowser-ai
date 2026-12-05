@@ -1,90 +1,259 @@
-/* Chat box - Note: overflow is handled by ChatBox component when isEmpty prop is set */
-.chatBox {
+.area {
   flex: 1;
-  padding: 24px 0;
   min-height: 0;
-}
-
-/* Loading state container - displays loading/error inside message area */
-.loadingStateContainer {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  height: 100%;
 }
 
-/* Empty state - takes full height and centers content without scroll */
+.centered {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- Empty state --- */
 .emptyState {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
-  padding: 64px 24px;
-  flex: 1;
-  min-height: 0;
-  box-sizing: border-box;
-  width: 100%;
+  padding: 24px 0;
+  animation: fadeUp 0.35s ease both;
 }
 
-.emptyStateIcon {
-  font-size: 48px;
-  margin-bottom: 16px;
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
-.emptyStateTitle {
-  font-size: 20px;
+.mark {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 22px;
+  border-radius: 17px;
+  background: var(--gradient-brand);
+  box-shadow: 0 10px 34px -8px var(--color-brand);
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  inset: 17px;
+  border-radius: 50%;
+  background: var(--color-background);
+  opacity: 0.94;
+}
+
+.emptyTitle {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 4.2vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.emptySubtitle {
+  margin: 0 0 30px;
+  max-width: 460px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.emptySubtitle strong {
+  color: var(--color-text);
   font-weight: 600;
-  color: #111827;
-  margin-bottom: 8px;
 }
 
-.emptyStateSubtitle {
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.suggestion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.suggestion:hover {
+  border-color: var(--color-brand-border);
+  background: var(--color-surface-elevated);
+  transform: translateY(-1px);
+}
+
+.suggestionFeatured {
+  border-color: var(--color-brand-border);
+  background: var(--color-brand-soft);
+}
+
+.suggestionFeatured:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.suggestionFeatured .suggestionIcon {
+  background: var(--color-surface-elevated);
+  border-color: var(--color-brand-border);
+}
+
+.suggestionIcon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border);
+  font-size: 16px;
+}
+
+.suggestionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.suggestionTitle {
   font-size: 14px;
-  color: #6b7280;
-  max-width: 400px;
+  font-weight: 600;
+}
+
+.suggestionPrompt {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+/* --- Error --- */
+.chatError {
+  padding: 12px 14px;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-error-bg);
+  color: var(--color-text);
+  font-size: 14px;
   line-height: 1.5;
 }
 
-/* Input area */
-.inputArea {
-  padding: 8px 0 24px;
-  background: #ffffff;
+/* --- Composer dock --- */
+.dock {
+  flex-shrink: 0;
+  padding: 0 24px calc(10px + var(--safe-area-bottom));
 }
 
-.suggestedActionsWrapper {
-  margin-bottom: 8px;
+.dockInner {
+  width: 100%;
+  max-width: 744px;
+  margin: 0 auto;
 }
 
-.inputWrapper {
-  position: relative;
+.footnote {
+  margin: 8px 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--color-text-muted);
+  opacity: 0.8;
 }
 
-/* Dark mode support */
-:global([data-theme="dark"]) .emptyStateTitle {
-  color: #f9fafb;
+.contextRing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: help;
 }
 
-:global([data-theme="dark"]) .emptyStateSubtitle {
-  color: #9ca3af;
+.contextLabel {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
 }
 
-:global([data-theme="dark"]) .inputArea {
-  border-top-color: #374151;
-  background: #111827;
+.contextRing svg {
+  transform: rotate(-90deg);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .chatBox {
-    padding: 16px 0;
+.contextTrack,
+.contextValue {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.contextTrack {
+  stroke: var(--color-border-hover);
+}
+
+.contextValue {
+  stroke: var(--color-text-muted);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.contextRing[data-level="medium"] .contextValue {
+  stroke: #e0a030;
+}
+
+.contextRing[data-level="high"] .contextValue {
+  stroke: var(--color-error);
+}
+
+@media (max-width: 600px) {
+  .dock {
+    padding: 0 10px calc(8px + var(--safe-area-bottom));
   }
 
+  .suggestions {
+    grid-template-columns: 1fr;
+  }
+
+  .emptySubtitle {
+    margin-bottom: 22px;
+  }
+
+  .footnote {
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 640px) {
+  .mark {
+    display: none;
+  }
+
+  .suggestions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .suggestionPrompt {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   .emptyState {
-    padding: 48px 16px;
+    animation: none;
   }
 }
