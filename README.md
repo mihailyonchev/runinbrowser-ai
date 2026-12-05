@@ -81,12 +81,13 @@ const { engine, isLoading, progress } = useMLCEngine({
 
 #### Options
 
-| Option       | Type                 | Default     | Description                 |
-| ------------ | -------------------- | ----------- | --------------------------- |
-| `modelId`    | `MLCModelId`         | `undefined` | Model to auto-load on mount |
-| `useWorker`  | `boolean`            | `true`      | Run inference in Web Worker |
-| `onProgress` | `(progress) => void` | `undefined` | Progress callback           |
-| `onError`    | `(error) => void`    | `undefined` | Error callback              |
+| Option         | Type                 | Default     | Description                                                       |
+| -------------- | -------------------- | ----------- | ----------------------------------------------------------------- |
+| `modelId`      | `MLCModelId`         | `undefined` | Model to auto-load on mount                                       |
+| `useWorker`    | `boolean`            | `true`      | Run inference in Web Worker                                       |
+| `customModels` | `ModelRecord[]`      | `undefined` | Extra models to register, e.g. your own MLC build on Hugging Face |
+| `onProgress`   | `(progress) => void` | `undefined` | Progress callback                                                 |
+| `onError`      | `(error) => void`    | `undefined` | Error callback                                                    |
 
 #### Returns
 
@@ -152,34 +153,63 @@ const { messages, send, isStreaming } = useChat({
 
 #### Options
 
-| Option              | Type                | Description                         |
-| ------------------- | ------------------- | ----------------------------------- |
-| `engine`            | `Engine`            | Engine instance from `useMLCEngine` |
-| `systemPrompt`      | `string`            | System message for context          |
-| `generationOptions` | `GenerationOptions` | Default generation options          |
+| Option              | Type                | Description                                  |
+| ------------------- | ------------------- | -------------------------------------------- |
+| `engine`            | `Engine`            | Engine instance from `useMLCEngine`          |
+| `systemPrompt`      | `string`            | System message for context                   |
+| `generationOptions` | `GenerationOptions` | Default generation options                   |
+| `initialMessages`   | `ChatMessage[]`     | Messages to start with, e.g. a restored chat |
+| `tools`             | `ToolDefinition[]`  | Tools the model may call (see Tool calling)  |
+| `maxToolSteps`      | `number`            | Max tool round-trips per message (default 5) |
 
 #### Returns
 
-| Property       | Type            | Description                        |
-| -------------- | --------------- | ---------------------------------- |
-| `messages`     | `ChatMessage[]` | Full chat history                  |
-| `isStreaming`  | `boolean`       | True during active generation      |
-| `engine`       | `Engine`        | The provided engine instance       |
-| `send()`       | `function`      | Send a message and stream response |
-| `stop()`       | `function`      | Stop mid-stream                    |
-| `regenerate()` | `function`      | Regenerate last assistant response |
-| `clear()`      | `function`      | Clear all messages                 |
+| Property        | Type            | Description                        |
+| --------------- | --------------- | ---------------------------------- |
+| `messages`      | `ChatMessage[]` | Full chat history                  |
+| `isStreaming`   | `boolean`       | True during active generation      |
+| `engine`        | `Engine`        | The provided engine instance       |
+| `send()`        | `function`      | Send a message and stream response |
+| `stop()`        | `function`      | Stop mid-stream                    |
+| `regenerate()`  | `function`      | Regenerate last assistant response |
+| `clear()`       | `function`      | Clear all messages                 |
+| `setMessages()` | `function`      | Replace the whole conversation     |
+| `error`         | `Error \| null` | Error from the last generation     |
 
 #### ChatMessage Type
 
 ```typescript
 type ChatMessage = {
   id: string;
-  role: "system" | "user" | "assistant";
-  content: string;
+  role: "system" | "user" | "assistant" | "tool";
+  content: string; // raw model output; may include <think> and <tool_call> blocks
+  toolCalls?: ToolCall[]; // on assistant messages that called tools
+  toolResults?: ToolResult[]; // on the "tool" message that follows
   meta?: { stopReason?: string; usage?: unknown };
 };
 ```
+
+#### Tool calling
+
+Give `useChat` a list of tools and the model can call them. Each tool's `execute` runs in the browser; the result is fed back and the model continues until it answers in plain text.
+
+```tsx
+import { useChat, useMLCEngine, type ToolDefinition } from "runinbrowser-ai";
+
+const tools: ToolDefinition[] = [
+  {
+    name: "get_current_time",
+    description: "Get the current local time of the user's device.",
+    parameters: { type: "object", properties: {} },
+    execute: () => ({ time: new Date().toLocaleTimeString() }),
+  },
+];
+
+const { engine } = useMLCEngine({ modelId: "Qwen3.5-0.8B-q4f16_1-MLC" });
+const { messages, send } = useChat({ engine, tools });
+```
+
+Tool calling is prompt-based, so it works with any model trained on the `<tool_call>` convention (Qwen 3 / 3.5, QVAC BotPsy, Hermes). Use `stripToolCalls(message.content)` to hide the raw call blocks when rendering, and `message.toolCalls` / `toolResults` to show what happened.
 
 #### Examples
 
@@ -226,6 +256,118 @@ send("Generate code", {
   max_tokens: 1000,
 });
 ```
+
+---
+
+### `useCompletion`
+
+Generates structured (JSON) completions with parsed, typed results. Pass a [Zod](https://zod.dev) schema (via the `runinbrowser-ai/zod` helper) and generation is grammar-constrained to your schema, validated, and returned as a typed object.
+
+#### Usage
+
+```tsx
+import { useCompletion } from "runinbrowser-ai";
+import { zodSchema } from "runinbrowser-ai/zod";
+import { z } from "zod";
+
+const Recipe = z.object({
+  name: z.string(),
+  ingredients: z.array(z.string()),
+  steps: z.array(z.string()),
+});
+
+function RecipeGenerator({ engine }) {
+  const { complete, data, isGenerating } = useCompletion({
+    engine,
+    schema: zodSchema(Recipe),
+  });
+
+  // data is typed as { name: string; ingredients: string[]; steps: string[] } | null
+  return (
+    <div>
+      <button onClick={() => complete("Give me a pancake recipe")} disabled={isGenerating}>
+        Generate
+      </button>
+      {data && <RecipeCard name={data.name} ingredients={data.ingredients} steps={data.steps} />}
+    </div>
+  );
+}
+```
+
+#### Options
+
+| Option              | Type                      | Description                                                              |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------ |
+| `engine`            | `Engine`                  | Engine instance from `useMLCEngine`                                      |
+| `schema`            | `StructuredSchema`        | Validator for the output (build with `zodSchema()`)                      |
+| `jsonSchema`        | `Record<string, unknown>` | Plain JSON schema to constrain generation (no validator needed)          |
+| `systemPrompt`      | `string`                  | System message prepended to every completion                             |
+| `generationOptions` | `GenerationOptions`       | Default generation options (temperature, max_tokens, ...)                |
+| `maxRetries`        | `number`                  | Regeneration attempts when output fails to parse/validate (default: `1`) |
+| `onError`           | `(error) => void`         | Called when a completion fails after retries                             |
+
+#### Returns
+
+| Property       | Type            | Description                                                   |
+| -------------- | --------------- | ------------------------------------------------------------- |
+| `complete()`   | `function`      | Run a completion; resolves with the parsed result (or `null`) |
+| `data`         | `T \| null`     | Result of the most recent successful completion (typed)       |
+| `error`        | `Error \| null` | Error from the most recent failed completion                  |
+| `isGenerating` | `boolean`       | True while a completion is in flight                          |
+| `stop()`       | `function`      | Interrupt the in-flight completion                            |
+| `reset()`      | `function`      | Clear `data` and `error`                                      |
+
+#### Schemas
+
+Three ways to describe the output shape:
+
+**Zod (recommended)** — typed, validated, and grammar-constrained. Requires `zod` v4+ installed (optional peer dependency):
+
+```tsx
+import { zodSchema } from "runinbrowser-ai/zod";
+import { z } from "zod";
+
+const schema = zodSchema(z.object({ sentiment: z.enum(["positive", "negative", "neutral"]) }));
+const { complete, data } = useCompletion({ engine, schema });
+// data.sentiment: "positive" | "negative" | "neutral"
+```
+
+Any other [Standard Schema](https://standardschema.dev) validator (Valibot, ArkType, ...) also works as `schema`; pair it with `jsonSchema` if you want grammar-constrained generation too.
+
+**Plain JSON schema** — grammar-constrained, but untyped and unvalidated:
+
+```tsx
+const { complete, data } = useCompletion({
+  engine,
+  jsonSchema: {
+    type: "object",
+    properties: { sentiment: { type: "string" } },
+    required: ["sentiment"],
+  },
+});
+```
+
+**No schema** — JSON mode only; the model emits JSON and you get the parsed value as `unknown`.
+
+#### Outside React: `generateStructured`
+
+The same capability is available as a plain async function:
+
+```ts
+import { generateStructured } from "runinbrowser-ai";
+import { zodSchema } from "runinbrowser-ai/zod";
+import { z } from "zod";
+
+const Contact = z.object({ name: z.string(), email: z.string() });
+
+const contact = await generateStructured(engine, "Extract the contact from: ...", {
+  schema: zodSchema(Contact),
+  maxRetries: 2,
+});
+// contact: { name: string; email: string }
+```
+
+When parsing or validation fails after all retries, it throws a `StructuredOutputError` carrying the raw model text (`rawText`) and validation `issues`.
 
 ---
 
@@ -281,7 +423,8 @@ function App() {
 ## Kind-of roadmap (near term)
 
 - ✅ Solid React chat hook + MLC adapter, WebGPU + Worker support, basic model catalog with caching.
-- ⏳ JSON/structured outputs and richer system prompt helpers.
+- ✅ JSON/structured outputs (`useCompletion`, `generateStructured`, Zod support).
+- ⏳ Tool calling in `useChat`.
 - ⏳ More engines (Transformers.js adapter) and voice I/O experiments.
 - 🎯 Developer docs inline (this README) until a docs site is ready; examples stay authoritative.
 
@@ -349,6 +492,13 @@ import type {
   UseChatReturn,
   UseMLCEngineOptions,
   UseMLCEngineReturn,
+  UseCompletionOptions,
+  UseCompletionReturn,
+  // Structured output types
+  StructuredSchema,
+  StandardSchemaV1,
+  InferSchemaOutput,
+  GenerateStructuredOptions,
   // Model types
   MLCModelId,
 } from "runinbrowser-ai";

@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MLCEngineAdapter } from "../core/engines/index";
-import type { MLCModelId } from "../config/index";
 import type { LoadingProgress, EngineStatus } from "../core/types";
-import { MLCLoadModelOptions } from "../core/engines/mlc/mlc-engine-adapter";
+import type { ModelRecord } from "@mlc-ai/web-llm";
+import type { MLCLoadModelOptions, MLCModelIdLike } from "../core/engines/mlc/mlc-engine-adapter";
 
 export interface UseMLCEngineOptions {
   /**
    * Model ID to automatically load on mount. If not provided, call loadModel() manually.
    */
-  modelId?: MLCModelId;
+  modelId?: MLCModelIdLike;
+  /**
+   * Extra models to register next to the prebuilt list (e.g. your own MLC build on Hugging Face).
+   * Read once when the hook mounts.
+   */
+  customModels?: ModelRecord[];
   /**
    * Whether to use a Web Worker for model inference (recommended).
    * @default true
@@ -38,20 +43,20 @@ export interface UseMLCEngineReturn {
   /** Last error that occurred during loading or generation */
   error: Error | null;
   /** Currently loaded model ID */
-  currentModelId: MLCModelId | null;
+  currentModelId: MLCModelIdLike | null;
 
   /** Load a model into the engine */
   loadModel: (
-    modelId: MLCModelId,
+    modelId: MLCModelIdLike,
     options?: { useWorker?: boolean; onProgress?: (progress: LoadingProgress) => void },
   ) => Promise<void>;
   /** Unload the current model and reset state */
   unload: () => Promise<void>;
 
   /** List of models currently cached locally */
-  cachedModels: MLCModelId[];
+  cachedModels: MLCModelIdLike[];
   /** Check if a specific model is cached */
-  hasModelInCache: (modelId: MLCModelId) => Promise<boolean>;
+  hasModelInCache: (modelId: MLCModelIdLike) => Promise<boolean>;
   /** Clear all cached models */
   clearCache: () => Promise<void>;
 }
@@ -81,14 +86,15 @@ export interface UseMLCEngineReturn {
  * ```
  */
 export function useMLCEngine(options: UseMLCEngineOptions = {}): UseMLCEngineReturn {
-  const { modelId, useWorker = true, onProgress, onError } = options;
+  const { modelId, customModels, useWorker = true, onProgress, onError } = options;
 
-  // Create engine instance once and reuse across re-renders
-  const engine = useMemo(() => new MLCEngineAdapter(), []);
+  // Create engine instance once and reuse across re-renders.
+  // customModels is intentionally read only at creation time.
+  const engine = useMemo(() => new MLCEngineAdapter(customModels ? { customModels } : {}), []);
 
   const [progress, setProgress] = useState<number>(0);
   const [error, setError] = useState<Error | null>(null);
-  const [cachedModels, setCachedModels] = useState<MLCModelId[]>([]);
+  const [cachedModels, setCachedModels] = useState<MLCModelIdLike[]>([]);
 
   // Track if we've already auto-loaded to prevent double-loading
   const hasAutoLoaded = useRef(false);
@@ -108,7 +114,7 @@ export function useMLCEngine(options: UseMLCEngineOptions = {}): UseMLCEngineRet
   }, [engine]);
 
   const loadModel = useCallback(
-    async (targetModelId: MLCModelId, loadOptions?: MLCLoadModelOptions) => {
+    async (targetModelId: MLCModelIdLike, loadOptions?: MLCLoadModelOptions) => {
       setError(null);
       setProgress(0);
 
@@ -157,7 +163,7 @@ export function useMLCEngine(options: UseMLCEngineOptions = {}): UseMLCEngineRet
   }, [engine]);
 
   const hasModelInCache = useCallback(
-    async (targetModelId: MLCModelId) => {
+    async (targetModelId: MLCModelIdLike) => {
       if (engine.hasModelInCache) {
         return await engine.hasModelInCache(targetModelId);
       }

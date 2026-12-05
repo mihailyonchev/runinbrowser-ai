@@ -1,6 +1,7 @@
 import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import type { MLCModelId } from "runinbrowser-ai";
+import type { MLCModelIdLike } from "runinbrowser-ai";
+import { builtinTools } from "../../tools/builtinTools";
 import { ModelSelect } from "../../../shared/components/ModelSelect";
 import { ThemeSwitch } from "../../../shared/components/ThemeSwitch";
 import styles from "./ChatSettingsModal.module.css";
@@ -8,8 +9,17 @@ import styles from "./ChatSettingsModal.module.css";
 export interface ChatSettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedModel: MLCModelId;
-  onModelChange: (model: MLCModelId) => void;
+  selectedModel: MLCModelIdLike;
+  onModelChange: (model: MLCModelIdLike) => void;
+  toolsSupported: boolean;
+  toolsEnabled: boolean;
+  onToolsChange: (enabled: boolean) => void;
+  thinkingSupported: boolean;
+  thinkingEnabled: boolean;
+  onThinkingChange: (enabled: boolean) => void;
+  systemPrompt: string;
+  onSystemPromptChange: (value: string) => void;
+  defaultSystemPrompt: string;
   useWebWorker: boolean;
   onWebWorkerChange: (enabled: boolean) => void;
   temperature: number;
@@ -35,6 +45,15 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
   onWebWorkerChange,
   temperature,
   onTemperatureChange,
+  toolsSupported,
+  toolsEnabled,
+  onToolsChange,
+  thinkingSupported,
+  thinkingEnabled,
+  onThinkingChange,
+  systemPrompt,
+  onSystemPromptChange,
+  defaultSystemPrompt,
   hierarchicalGroups,
   modelIdMap,
   cachedModelIds,
@@ -64,11 +83,64 @@ export const ChatSettingsModal: React.FC<ChatSettingsModalProps> = ({
                 hierarchicalGroups={hierarchicalGroups}
                 modelIdMap={modelIdMap}
                 value={selectedModel}
-                onChange={(v) => onModelChange(v as MLCModelId)}
+                onChange={onModelChange}
                 cachedModelIds={cachedModelIds}
                 loadingCachedModels={loadingCachedModels}
                 getCachedModels={getCachedModels}
                 disabled={loadingCachedModels}
+              />
+            </div>
+
+            <div className={styles.settingsItem}>
+              <div className={styles.settingsItemLabel}>
+                <div className={styles.settingsItemTitle}>Tools</div>
+                <div className={styles.settingsItemDesc}>
+                  {toolsSupported
+                    ? `Let the model use ${builtinTools.map((t) => t.label.toLowerCase()).join(", ")}. All tools run on this device.`
+                    : "The selected model was not trained for tool calling. Pick a model tagged “tools”, such as BotPsy or Qwen3.5."}
+                </div>
+              </div>
+              <label className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  checked={toolsSupported && toolsEnabled}
+                  disabled={!toolsSupported}
+                  onChange={(e) => onToolsChange(e.target.checked)}
+                />
+                <span className={styles.toggleSlider} />
+              </label>
+            </div>
+
+            {thinkingSupported && (
+              <div className={styles.settingsItem}>
+                <div className={styles.settingsItemLabel}>
+                  <div className={styles.settingsItemTitle}>Thinking</div>
+                  <div className={styles.settingsItemDesc}>
+                    Reason step by step before answering. Turn off for faster replies.
+                  </div>
+                </div>
+                <label className={styles.toggle}>
+                  <input
+                    type="checkbox"
+                    checked={thinkingEnabled}
+                    onChange={(e) => onThinkingChange(e.target.checked)}
+                  />
+                  <span className={styles.toggleSlider} />
+                </label>
+              </div>
+            )}
+
+            <div className={`${styles.settingsItem} ${styles.settingsItemStacked}`}>
+              <div className={styles.settingsItemLabel}>
+                <div className={styles.settingsItemTitle}>Custom instructions</div>
+                <div className={styles.settingsItemDesc}>System prompt sent with every message</div>
+              </div>
+              <textarea
+                className={styles.textarea}
+                value={systemPrompt}
+                onChange={(e) => onSystemPromptChange(e.target.value)}
+                placeholder={defaultSystemPrompt}
+                rows={3}
               />
             </div>
 

@@ -4,15 +4,16 @@ import styles from "./RoadmapSection.module.css";
 const roadmapItems = [
   {
     number: "1",
-    title: "Today: Chat in your browser",
-    description: "Powered fully on-device with multiple model options and real-time streaming.",
+    title: "Today: Chat and tools in your browser",
+    description:
+      "Fully on-device chat with real-time streaming, saved conversations, reasoning models, and tool calling with QVAC BotPsy and Qwen 3.5.",
     isActive: true,
   },
   {
     number: "2",
-    title: "Next: More models, architectures & engines",
+    title: "Next: Vision, more tools & engines",
     description:
-      "Expanded model library, support for different architectures, inference engines (e.g. transformers.js), and advanced chat features.",
+      "Image understanding with small vision models such as QVAC VisionPsy2, more built-in tools, and additional inference engines (e.g. transformers.js).",
     isActive: false,
   },
   {

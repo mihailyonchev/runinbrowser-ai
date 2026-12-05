@@ -3,6 +3,8 @@ import styles from "./SuggestedActions.module.css";
 type SuggestedActionsProps = {
   onSelect: (text: string) => void;
   disabled?: boolean;
+  /** Prompts to offer. Falls back to the default set. */
+  actions?: string[] | undefined;
 };
 
 const DEFAULT_ACTIONS = [
@@ -12,10 +14,14 @@ const DEFAULT_ACTIONS = [
   "Explain turbulence in airplanes in 3 sentences",
 ];
 
-export function SuggestedActions({ onSelect, disabled = false }: SuggestedActionsProps) {
+export function SuggestedActions({
+  onSelect,
+  disabled = false,
+  actions = DEFAULT_ACTIONS,
+}: SuggestedActionsProps) {
   return (
     <div className={styles.container} data-testid="suggested-actions">
-      {DEFAULT_ACTIONS.map((text) => (
+      {actions.map((text) => (
         <button
           key={text}
           className={styles.pill}

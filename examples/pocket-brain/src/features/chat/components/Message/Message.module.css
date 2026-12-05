@@ -1,9 +1,23 @@
 /* Production-style message bubbles */
+.messageRow {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0;
+}
+
+.rowUser {
+  align-items: flex-end;
+}
+
+.rowAssistant {
+  align-items: flex-start;
+}
+
 .messageContainer {
   padding: 16px 20px;
   border-radius: 12px;
-  margin: 12px 0;
   max-width: 85%;
+  min-width: 0;
   position: relative;
   font-size: 15px;
   line-height: 1.6;
@@ -68,15 +82,104 @@
   padding: 0;
 }
 
-.timestamp {
-  margin-top: 6px;
-  font-size: 11px;
-  opacity: 0.6;
-  text-align: right;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  min-height: 24px;
+  color: var(--color-text-muted);
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
-.messageContainer.isAssistant .timestamp {
-  text-align: left;
+.messageRow:hover .actions,
+.messageRow:focus-within .actions,
+.messageRow:last-child .actions {
+  opacity: 1;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.actionButton:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.actionButton svg {
+  width: 14px;
+  height: 14px;
+}
+
+.stats {
+  margin-left: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolPending {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Typing indicator shown before the first token arrives */
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+}
+
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: typingBounce 1.2s infinite ease-in-out;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+
+  30% {
+    transform: translateY(-4px);
+    opacity: 0.9;
+  }
+}
+
+/* Touch devices have no hover: keep actions visible */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
 }
 
 /* Dark mode */

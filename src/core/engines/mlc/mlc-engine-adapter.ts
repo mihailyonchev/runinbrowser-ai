@@ -27,6 +27,32 @@ import { createMLCWorker } from ".";
 
 type MLCMessage = BaseChatMessage<"system" | "user" | "assistant">;
 
+/**
+ * Any model ID the adapter can load: a prebuilt MLC model ID (with autocomplete) or the ID of a
+ * custom model registered through `customModels`.
+ */
+export type MLCModelIdLike = MLCModelId | (string & {});
+
+export interface MLCEngineAdapterOptions {
+  /**
+   * Extra models to make loadable next to WebLLM's prebuilt list, e.g. your own MLC-compiled
+   * fine-tune hosted on Hugging Face. A custom record with the same `model_id` as a prebuilt
+   * one replaces it.
+   *
+   * @example
+   * ```typescript
+   * new MLCEngineAdapter({
+   *   customModels: [{
+   *     model: "https://huggingface.co/you/My-Model-q4f16_1-MLC",
+   *     model_id: "My-Model-q4f16_1-MLC",
+   *     model_lib: "https://.../My-Model-q4f16_1-webgpu.wasm",
+   *   }],
+   * });
+   * ```
+   */
+  customModels?: ModelRecord[];
+}
+
 export interface MLCLoadModelOptions {
   useWorker?: boolean;
   onProgress?: (progress: LoadingProgress) => void;
@@ -43,18 +69,36 @@ export interface MLCStreamTextOptions extends GenerationOptions {
   system_prompt?: string;
 }
 
-export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelId> {
+export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelIdLike> {
   private mlcEngine: MLCEngine | WebWorkerMLCEngine | null = null;
-  private appConfig: AppConfig | null = prebuiltAppConfig;
+  private readonly customModels: ModelRecord[];
+  private appConfig: AppConfig | null;
   private worker: Worker | null = null;
   private statusState: EngineStatus = "idle";
-  private currentModel: MLCModelId | null = null;
+  private currentModel: MLCModelIdLike | null = null;
   private lastErrorState: Error | null = null;
 
   /**
    * Creates a new MLC engine adapter instance.
+   * @param options - Optional configuration, e.g. custom models to register
    */
-  constructor() {}
+  constructor(options: MLCEngineAdapterOptions = {}) {
+    this.customModels = options.customModels ?? [];
+    this.appConfig = this.buildAppConfig();
+  }
+
+  /** Prebuilt WebLLM config with custom models merged in (custom records win on ID clashes). */
+  private buildAppConfig(): AppConfig {
+    if (this.customModels.length === 0) return prebuiltAppConfig;
+    const customIds = new Set(this.customModels.map((m) => m.model_id));
+    return {
+      ...prebuiltAppConfig,
+      model_list: [
+        ...this.customModels,
+        ...prebuiltAppConfig.model_list.filter((m) => !customIds.has(m.model_id)),
+      ],
+    };
+  }
 
   /**
    * Load a model for this engine (Engine interface implementation).
@@ -63,10 +107,11 @@ export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelId> {
    * @param options - Loading options including progress callback, worker settings, and quantization
    * @returns Promise resolving to this engine instance
    */
-  async loadModel<M extends MLCModelId>(modelId: M, options?: MLCLoadModelOptions): Promise<this> {
-    const modelRecord = getMLCModel(modelId);
+  async loadModel(modelId: MLCModelIdLike, options?: MLCLoadModelOptions): Promise<this> {
+    const modelRecord =
+      this.customModels.find((m) => m.model_id === modelId) ?? getMLCModel(modelId);
     if (!modelRecord) {
-      throw new Error(`Model ${modelId} not found in MLC-AI config`);
+      throw new Error(`Model ${modelId} not found in MLC-AI config or custom models`);
     }
 
     this.statusState = "loading";
@@ -99,10 +144,19 @@ export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelId> {
    */
   private async loadModelInternal(modelRecord: ModelRecord, options: MLCLoadModelOptions = {}) {
     try {
-      // Clean up any existing worker before creating a new one
+      // Release the previous model before loading another one. Terminating the worker frees
+      // its GPU memory; a main-thread engine has to be unloaded explicitly.
+      if (this.mlcEngine && !this.worker) {
+        try {
+          await this.mlcEngine.unload();
+        } catch (error) {
+          log.error("[MLCEngine] Unload before reload failed:", error);
+        }
+      }
+      this.mlcEngine = null;
       this.cleanupWorker();
 
-      this.appConfig = prebuiltAppConfig;
+      this.appConfig = this.buildAppConfig();
 
       if (options.useWorker) {
         // Create worker from bundled code (no file path needed, works with any bundler)
@@ -331,7 +385,7 @@ export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelId> {
     return this.statusState;
   }
 
-  get currentModelId(): MLCModelId | null {
+  get currentModelId(): MLCModelIdLike | null {
     return this.currentModel;
   }
 
@@ -388,7 +442,7 @@ export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelId> {
    * @param modelId - The model identifier to check for in cache
    * @returns Promise resolving to true if the model is cached
    */
-  async hasModelInCache(modelId: MLCModelId): Promise<boolean> {
+  async hasModelInCache(modelId: MLCModelIdLike): Promise<boolean> {
     return hasModelInCache(modelId, this.appConfig || undefined);
   }
 
@@ -397,14 +451,13 @@ export class MLCEngineAdapter implements Engine<MLCMessage, MLCModelId> {
    * Checks all models in the app configuration and returns those that are cached.
    * @returns Promise resolving to an array of cached model IDs
    */
-  async getCachedModels(): Promise<MLCModelId[]> {
+  async getCachedModels(): Promise<MLCModelIdLike[]> {
     if (!this.appConfig?.model_list) {
-      console.log("No model list found");
       return [];
     }
 
-    const cachedModels: MLCModelId[] = [];
-    const modelIds = this.appConfig.model_list.map((m) => m.model_id) as MLCModelId[];
+    const cachedModels: MLCModelIdLike[] = [];
+    const modelIds: MLCModelIdLike[] = this.appConfig.model_list.map((m) => m.model_id);
 
     // Check each model in parallel for better performance
     const cacheChecks = await Promise.all(

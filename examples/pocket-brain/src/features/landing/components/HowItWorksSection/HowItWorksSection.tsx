@@ -17,7 +17,7 @@ const steps = [
   {
     badge: "3",
     title: "Generate tokens",
-    desc: "WebGPU accelerates the model to produce tokens in real‑time.",
+    desc: "WebGPU accelerates the model to produce tokens in real‑time. Tool calls run as plain JavaScript in the same tab.",
     icon: "⚡",
   },
   {

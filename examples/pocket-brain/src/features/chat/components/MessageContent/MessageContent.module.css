@@ -1,14 +1,23 @@
 /* MessageContent component styles */
+.thinkingDropdown:last-child {
+  margin-bottom: 0;
+}
+
 .thinkingDropdown {
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .thinkingHeader {
-  padding: 0.5rem 1rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
   background: var(--color-surface);
+  border: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
@@ -19,10 +28,21 @@
 
 .thinkingHeader:hover {
   background: var(--color-surface-elevated);
+  color: var(--color-text);
+}
+
+.thinkingLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
 }
 
 .thinkingContent {
-  padding: 1rem;
+  padding: 0.75rem;
+  font-size: 0.92em;
+  max-height: 320px;
+  overflow-y: auto;
   border-top: 1px solid var(--color-border);
   background: var(--color-background);
   color: var(--color-text-muted);
@@ -127,15 +147,8 @@
   text-align: left;
 }
 
-.tokenCount {
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  text-align: right;
-  margin-top: 0.5rem;
-  font-family: monospace;
-}
-
 .icon {
+  font-size: 10px;
   transition: transform 0.2s;
 }
 

@@ -2,11 +2,20 @@
 
 .chatRoot {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   height: 100dvh;
   background: #ffffff;
   color: #1f2937;
   overscroll-behavior: none;
+}
+
+/* Header + conversation, next to the history sidebar */
+.chatColumn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /* Main content */

@@ -23,7 +23,17 @@ const FAQ_ITEMS = [
   {
     question: "Which models can I run?",
     answer:
-      "We support a curated list of open-source models optimized for the web. Smaller models (like SmolLM2 or Llama-3.2-1B) run fast on most laptops. Larger models (like Llama-3.2-3B or Qwen2.5-7B) act smarter but require a more powerful computer with a dedicated GPU to run smoothly.",
+      "Nearly 70 open-source models optimized for the web. Smaller models (like SmolLM2, Qwen3.5-0.8B or QVAC BotPsy-0.8B) run fast on most laptops and recent phones. Larger models (like Qwen3.5-4B or Llama-3.1-8B) act smarter but require a more powerful computer with a dedicated GPU to run smoothly.",
+  },
+  {
+    question: "What does the Tools button do?",
+    answer:
+      "With Tools on, models tagged “tools” (such as QVAC BotPsy and Qwen3.5) can use a calculator, check the date and time, read your device status, and save or look up notes. The tools run in this browser tab and make no network requests. Expand a tool card in the chat to see exactly what was called and what came back.",
+  },
+  {
+    question: "Where are my chats stored?",
+    answer:
+      "In this browser's local storage, on this device only. Delete single chats from the sidebar, or use Settings → Reset All Data to erase everything.",
   },
 
   {

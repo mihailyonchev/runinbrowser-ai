@@ -8,6 +8,10 @@ This is a complete, production-ready example of how to build an AI-powered landi
 
 - **Full Landing Page:** Hero section, "How it Works", and Waitlist integration.
 - **Advanced Chat Interface:** Built with `useMLCEngine` and `useChat` hooks.
+- **Tool Calling:** Built-in browser tools (calculator, date & time, notes, device status) that tool-trained models such as QVAC BotPsy and Qwen 3.5 can call. See `src/features/chat/tools`.
+- **Custom Models:** QVAC BotPsy-0.8B is registered through `customModels`, reusing WebLLM's Qwen3.5-0.8B WebGPU library. See `src/config/models/custom-models.ts`.
+- **Saved Conversations:** Chat history, settings and notes persist in `localStorage`; nothing leaves the device.
+- **Reasoning Controls:** Collapsible thought process and a per-model thinking toggle.
 - **Modern UI:** Responsive design using CSS Modules and a clean, aesthetic look.
 - **In-App Browser Support:** Special handling for Instagram/Twitter browsers to ensure WebGPU compatibility.
 - **Optimized for WebGPU:** Direct hardware acceleration in the browser.
@@ -45,8 +49,8 @@ This example showcases the primary hooks from the `runinbrowser-ai` SDK:
 ```tsx
 import { useMLCEngine, useChat } from "runinbrowser-ai";
 
-// ... engine initialization
-// ... chat state management
+const mlc = useMLCEngine({ customModels }); // prebuilt models + your own MLC builds
+const chat = useChat({ engine: mlc.engine, tools }); // tools run in the browser
 ```
 
 For more details on the SDK, see the [root README](../../README.md).

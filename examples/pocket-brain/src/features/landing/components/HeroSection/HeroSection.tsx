@@ -12,7 +12,9 @@ export function HeroSection({ onScrollToDemo, onScrollToGitHub }: HeroSectionPro
       <div className={styles.backgroundPattern} />
       <div className={`container ${styles.container}`}>
         <div className={styles.content}>
-          <div className={`badge animate-slide-up ${styles.badge}`}>🛡️ Private by Default</div>
+          <div className={`badge animate-slide-up ${styles.badge}`}>
+            🆕 Now with tool calling · QVAC BotPsy
+          </div>
 
           <h1 className={styles.title}>
             Run any AI in your browser -{" "}
@@ -20,8 +22,8 @@ export function HeroSection({ onScrollToDemo, onScrollToGitHub }: HeroSectionPro
           </h1>
 
           <p className={styles.description}>
-            Run AI models in your browser. Chat with them and get answers instantly. Private,
-            offline and open-source.
+            Run AI models in your browser. Chat with them, let them use tools, and keep every
+            conversation on your device. Private, offline and open-source.
           </p>
 
           <div className={styles.buttonContainer}>
