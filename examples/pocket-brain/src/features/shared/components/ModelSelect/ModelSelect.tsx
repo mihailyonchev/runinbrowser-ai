@@ -85,7 +85,7 @@ interface Section {
 
 const TAG_LABELS: Record<string, string> = {
   new: "New",
-  mobile: "Fits a phone",
+  mobile: "Runs on phones",
   tools: "Tools",
   thinking: "Thinking",
 };
