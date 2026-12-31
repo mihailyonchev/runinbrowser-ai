@@ -58,9 +58,9 @@ export default function Landing() {
       <div>
         <Hero />
         <ProofStrip />
-        <QuickStart />
         <Bento />
         <Verify />
+        <QuickStart />
         <ToolsSpotlight />
         <Models />
         <Comparison />

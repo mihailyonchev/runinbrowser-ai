@@ -13,7 +13,7 @@ const STEPS = [
   {
     title: "Send your first message",
     text: "The model downloads once and is saved on your device. Small ones are a few hundred megabytes.",
-    time: "about a minute, once",
+    time: "a minute, once",
   },
   {
     title: "Keep it",
@@ -28,7 +28,7 @@ export function QuickStart() {
       <div className={shared.container}>
         <div className={`${shared.header} ${shared.headerCenter}`}>
           <span className={shared.eyebrow}>Get started</span>
-          <h2 className={shared.title}>From this page to your first answer in about a minute</h2>
+          <h2 className={shared.title}>From this page to your first answer in a minute</h2>
         </div>
 
         <ol className={styles.steps}>

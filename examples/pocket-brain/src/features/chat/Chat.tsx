@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prebuiltAppConfig, useChat, useMLCEngine, useWebGPUSupport } from "runinbrowser-ai";
-import type { MLCModelIdLike } from "runinbrowser-ai";
+import type { ChatMessage, MLCModelIdLike } from "runinbrowser-ai";
 import {
+  BOTPSY_DEFAULT_MODEL_ID,
   buildGroupedModelsFromMLC,
   customModels,
+  getBaseModelName,
   modelSupportsThinkingToggle,
   modelSupportsTools,
 } from "../../config/models";
+import { estimateDownloadMB, getModelRatings } from "../../config/models/ratings";
+import { detectF16Support } from "../../config/models/recommend";
 import { ChatHeader } from "./components/ChatHeader";
 import type { ModelStatus } from "./components/ChatHeader";
 import { ChatArea } from "./components/ChatArea";
 import type { ContextUsage } from "./components/ChatArea";
+import type { ModelUpgrade } from "./components/DocumentShelf/DocumentShelf";
 import { Sidebar } from "./components/Sidebar";
 import { CommandPalette } from "./components/CommandPalette/CommandPalette";
 import type { PaletteCommand } from "./components/CommandPalette/CommandPalette";
@@ -20,9 +25,19 @@ import { ChatSettingsModal } from "./modals/ChatSettingsModal";
 import { SupportModal } from "./modals/SupportModal";
 import { FAQModal } from "./modals/FAQModal";
 import { useConversations } from "./hooks/useConversations";
+import { useDocuments } from "./hooks/useDocuments";
+import { compactAnswered, buildPrompt, getPassages, getQuestion } from "./documents/prompt";
+import { createSampleFile } from "./documents/sample";
+import { findPassages } from "./documents/search";
+import { pruneDocuments } from "./documents/storage";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { useTheme } from "../../contexts/useTheme";
-import { builtinTools, CHAT_SUGGESTIONS, TOOL_SUGGESTIONS } from "./tools/builtinTools";
+import {
+  builtinTools,
+  CHAT_SUGGESTIONS,
+  DOCUMENT_SUGGESTIONS,
+  TOOL_SUGGESTIONS,
+} from "./tools/builtinTools";
 import { showToast } from "./stores/toasts";
 import { conversationToMarkdown, downloadTextFile, toFilename } from "./utils/exportChat";
 import {
@@ -62,6 +77,14 @@ function getContextWindow(modelId: string): number {
 
 /** Average for English text with the tokenizers these models use. */
 const CHARS_PER_TOKEN = 3.6;
+
+/** Share of the context window that passages from attached files may take. */
+const PASSAGES_SHARE = 0.2;
+const MAX_PASSAGES_CHARS = 9000;
+/** Answers from a file should stick to it, whatever the creativity setting is. */
+const DOCUMENT_MAX_TEMPERATURE = 0.1;
+/** Smaller models (in billions of parameters) rarely answer correctly from a document. */
+const MIN_DOCUMENT_MODEL_B = 0.6;
 
 interface UsageLike {
   prompt_tokens?: number;
@@ -144,7 +167,23 @@ export default function ChatInterface() {
     () => builtinTools.filter((tool) => !disabledTools.has(tool.name)),
     [disabledTools],
   );
-  const toolsActive = toolsSupported && toolsEnabled && activeTools.length > 0;
+  /** ID the current chat is (or will be) saved under. */
+  const conversationIdRef = useRef<string>(crypto.randomUUID());
+  const {
+    documents,
+    reading: readingDocuments,
+    addFiles,
+    removeDocument,
+    openConversation: openDocuments,
+    forgetConversation: forgetDocuments,
+    clearDocuments,
+  } = useDocuments(conversationIdRef.current);
+
+  const hasDocuments = documents.length > 0;
+  // With a file attached, small models call random tools instead of reading, and the tool
+  // definitions take up context the passages need
+  const toolsPaused = toolsSupported && toolsEnabled && hasDocuments;
+  const toolsActive = toolsSupported && toolsEnabled && activeTools.length > 0 && !hasDocuments;
 
   const handleToggleTool = (name: string) => {
     setDisabledToolNames(
@@ -156,10 +195,10 @@ export default function ChatInterface() {
 
   const generationOptions = useMemo(
     () => ({
-      temperature,
+      temperature: hasDocuments ? Math.min(temperature, DOCUMENT_MAX_TEMPERATURE) : temperature,
       ...(thinkingSupported && !thinkingEnabled && { extra_body: { enable_thinking: false } }),
     }),
-    [temperature, thinkingSupported, thinkingEnabled],
+    [temperature, hasDocuments, thinkingSupported, thinkingEnabled],
   );
 
   const {
@@ -188,8 +227,12 @@ export default function ChatInterface() {
     togglePinned,
     clearAll: clearConversations,
   } = useConversations();
-  /** ID the current chat is (or will be) saved under. */
-  const conversationIdRef = useRef<string>(crypto.randomUUID());
+
+  useEffect(() => {
+    void pruneDocuments(new Set(conversations.map((c) => c.id))).catch(() => undefined);
+    // Once per visit is enough
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Save once a turn has finished rather than on every streamed token
   useEffect(() => {
@@ -233,9 +276,10 @@ export default function ChatInterface() {
     conversationIdRef.current = crypto.randomUUID();
     setActiveId(null);
     setMessages([]);
+    void openDocuments(conversationIdRef.current);
     closeSidebarOnMobile();
     composerRef.current?.focus();
-  }, [setActiveId, setMessages, closeSidebarOnMobile]);
+  }, [setActiveId, setMessages, openDocuments, closeSidebarOnMobile]);
 
   const handleSelectConversation = useCallback(
     (id: string) => {
@@ -244,9 +288,10 @@ export default function ChatInterface() {
       conversationIdRef.current = id;
       setActiveId(id);
       setMessages(conversation.messages);
+      void openDocuments(id);
       closeSidebarOnMobile();
     },
-    [conversations, setActiveId, setMessages, closeSidebarOnMobile],
+    [conversations, setActiveId, setMessages, openDocuments, closeSidebarOnMobile],
   );
 
   const handleDeleteConversation = useCallback(
@@ -254,10 +299,12 @@ export default function ChatInterface() {
       if (id === conversationIdRef.current) {
         conversationIdRef.current = crypto.randomUUID();
         setMessages([]);
+        void openDocuments(conversationIdRef.current);
       }
       deleteConversation(id);
+      forgetDocuments(id);
     },
-    [deleteConversation, setMessages],
+    [deleteConversation, setMessages, openDocuments, forgetDocuments],
   );
 
   const handleExport = useCallback(
@@ -312,8 +359,10 @@ export default function ChatInterface() {
       localStorage.clear();
       sessionStorage.clear();
       clearConversations();
+      await clearDocuments();
       conversationIdRef.current = crypto.randomUUID();
       setMessages([]);
+      void openDocuments(conversationIdRef.current);
     } catch (e) {
       console.error("Error clearing all data:", e);
     } finally {
@@ -324,19 +373,37 @@ export default function ChatInterface() {
   // --- Sending ---------------------------------------------------------------------------------
   const [input, setInput] = useState("");
 
+  /** Send a question on top of `history`, with matching passages if files are attached. */
+  const ask = (question: string, history: ChatMessage[]) => {
+    setMessages(compactAnswered(history));
+    if (documents.length === 0) {
+      void send(question);
+      return;
+    }
+    const previous = history.filter((m) => m.role === "user").at(-1);
+    const budget = getContextWindow(selectedModel) * PASSAGES_SHARE * CHARS_PER_TOKEN;
+    const passages = findPassages(
+      documents,
+      question,
+      Math.min(MAX_PASSAGES_CHARS, budget),
+      previous && getQuestion(previous.content),
+    );
+    void send(buildPrompt(question, passages));
+  };
+
   const sendText = async (text: string): Promise<boolean> => {
     if (!isWebGPUSupported) {
       setShowWebGPUModal(true);
       return false;
     }
     if (!(await ensureModelLoaded())) return false;
-    void send(text);
+    ask(text, messages);
     return true;
   };
 
   const handleSend = async () => {
     const text = input.trim();
-    if (!text || isStreaming) return;
+    if (!text || isStreaming || readingDocuments.length > 0) return;
     setInput("");
     // Put the text back if the model could not be loaded, so nothing typed is lost
     if (!(await sendText(text))) setInput(text);
@@ -351,11 +418,41 @@ export default function ChatInterface() {
     const index = messages.findIndex((m) => m.id === messageId);
     if (index === -1 || isStreaming) return;
     if (!(await ensureModelLoaded())) return;
-    setMessages(messages.slice(0, index));
-    void send(text);
+    ask(text, messages.slice(0, index));
   };
 
   const currentModelName = modelIdMap[selectedModel] || selectedModel;
+
+  const [supportsF16, setSupportsF16] = useState<boolean | undefined>();
+  useEffect(() => {
+    void detectF16Support().then(setSupportsF16);
+  }, []);
+
+  const modelUpgrade = useMemo<ModelUpgrade | null>(() => {
+    const isTooSmall =
+      getModelRatings(getBaseModelName(selectedModel)).paramsB < MIN_DOCUMENT_MODEL_B;
+    if (!isTooSmall) return null;
+    const base = getBaseModelName(BOTPSY_DEFAULT_MODEL_ID);
+    const builds = customModels.filter((m) => getBaseModelName(m.model_id) === base);
+    // Prefer a build that is already here, then one this GPU can run
+    const build =
+      builds.find((m) => cachedModelIds.has(m.model_id)) ??
+      builds.find((m) => supportsF16 !== false || !m.model_id.includes("f16_")) ??
+      builds[0];
+    if (!build) return null;
+    const megabytes = estimateDownloadMB(base, build.quantization_id, getModelRatings(base));
+    return {
+      currentName: currentModelName,
+      suggestedName: "BotPsy 0.8B",
+      cost: cachedModelIds.has(build.model_id)
+        ? "Already on this device"
+        : megabytes
+          ? `Downloads about ${Math.round(megabytes / 50) * 50} MB, once`
+          : "Downloads once",
+      onSwitch: () => setSelectedModel(build.model_id),
+    };
+  }, [selectedModel, currentModelName, cachedModelIds, supportsF16, setSelectedModel]);
+
   const modelStatus: ModelStatus = isLoading
     ? "loading"
     : engine.isReady && engine.currentModelId === selectedModel
@@ -370,8 +467,14 @@ export default function ChatInterface() {
     const base = (messages[firstAssistant]?.meta?.usage as UsageLike | undefined)?.prompt_tokens;
     if (firstAssistant === -1 || !base) return null;
     const rest = messages.slice(firstAssistant).reduce((chars, m) => chars + m.content.length, 0);
+    // The first prompt was measured with its passages, which later turns leave out
+    const first = messages.find((m) => m.role === "user");
+    const dropped =
+      first && getQuestion(first.content) === first.content
+        ? (getPassages(first)?.items.reduce((chars, p) => chars + p.text.length, 0) ?? 0)
+        : 0;
     return {
-      used: Math.round(base + rest / CHARS_PER_TOKEN),
+      used: Math.max(0, Math.round(base + (rest - dropped) / CHARS_PER_TOKEN)),
       limit: getContextWindow(selectedModel),
     };
   }, [messages, selectedModel]);
@@ -480,7 +583,9 @@ export default function ChatInterface() {
         id: `chat-${conversation.id}`,
         group: "Chats",
         label: conversation.title,
-        keywords: conversation.messages.find((m) => m.role === "user")?.content.slice(0, 200),
+        keywords: getQuestion(
+          conversation.messages.find((m) => m.role === "user")?.content ?? "",
+        ).slice(0, 200),
         icon: <ChatIcon />,
         searchOnly: index >= 4,
         run: () => handleSelectConversation(conversation.id),
@@ -597,7 +702,13 @@ export default function ChatInterface() {
             currentModelName={currentModelName}
             onRetryLoad={error ? () => void ensureModelLoaded() : undefined}
             onSuggestionSelect={(text) => void sendText(text)}
-            suggestions={toolsActive ? TOOL_SUGGESTIONS : CHAT_SUGGESTIONS}
+            suggestions={
+              documents.length > 0
+                ? DOCUMENT_SUGGESTIONS
+                : toolsActive
+                  ? TOOL_SUGGESTIONS
+                  : CHAT_SUGGESTIONS
+            }
             toolsSupported={toolsSupported}
             toolsEnabled={toolsEnabled}
             onToolsToggle={setToolsEnabled}
@@ -605,6 +716,13 @@ export default function ChatInterface() {
             disabledTools={disabledTools}
             onToggleTool={handleToggleTool}
             contextUsage={contextUsage}
+            documents={documents}
+            readingDocuments={readingDocuments}
+            onAddFiles={(files) => void addFiles(files)}
+            onRemoveDocument={removeDocument}
+            onTrySample={() => void addFiles([createSampleFile()])}
+            modelUpgrade={modelUpgrade}
+            toolsPaused={toolsPaused}
             thinkingSupported={thinkingSupported}
             thinkingEnabled={thinkingEnabled}
             onThinkingToggle={setThinkingEnabled}

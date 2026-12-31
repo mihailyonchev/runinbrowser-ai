@@ -241,6 +241,8 @@
   padding: 0 4px 0 28px;
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: linear-gradient(to right, transparent, var(--color-surface-hover) 26px);
+  /* The fade covers part of the title: clicks there should still open the chat */
+  pointer-events: none;
 }
 
 .item:hover .itemActions,
@@ -249,6 +251,7 @@
 }
 
 .itemAction {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

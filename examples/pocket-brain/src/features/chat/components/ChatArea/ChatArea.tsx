@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { RefObject } from "react";
 import type { ChatMessage, MLCModelIdLike } from "runinbrowser-ai";
 import { AssistantTurn, UserMessage } from "../Message";
@@ -9,7 +9,12 @@ import { ToolsPopover } from "../ToolsPopover/ToolsPopover";
 import { TimerBar } from "../TimerBar/TimerBar";
 import { ModelSelect } from "../../../shared/components/ModelSelect";
 import { LoadingState } from "../LoadingState";
-import { LightbulbIcon } from "~assets/icons";
+import { DocumentShelf } from "../DocumentShelf/DocumentShelf";
+import type { ModelUpgrade } from "../DocumentShelf/DocumentShelf";
+import { DropZone } from "../DropZone/DropZone";
+import { getPassages, getQuestion } from "../../documents/prompt";
+import type { StoredDocument } from "../../documents/types";
+import { LightbulbIcon, PaperclipIcon } from "~assets/icons";
 import type { BuiltinTool, Suggestion } from "../../tools/builtinTools";
 import chipStyles from "../ToolsPopover/ToolsPopover.module.css";
 import styles from "./ChatArea.module.css";
@@ -62,6 +67,15 @@ export interface ChatAreaProps {
   onThinkingToggle: (enabled: boolean) => void;
   /** Estimated tokens the conversation occupies in the model's context window. */
   contextUsage: ContextUsage | null;
+  /** Files attached to this chat. */
+  documents: StoredDocument[];
+  readingDocuments: { id: string; name: string }[];
+  onAddFiles: (files: File[]) => void;
+  onRemoveDocument: (id: string) => void;
+  onTrySample: () => void;
+  modelUpgrade: ModelUpgrade | null;
+  /** Tools are switched on, but not used while files are attached. */
+  toolsPaused: boolean;
 }
 
 type Turn =
@@ -155,16 +169,36 @@ export function ChatArea({
   thinkingEnabled,
   onThinkingToggle,
   contextUsage,
+  documents,
+  readingDocuments,
+  onAddFiles,
+  onRemoveDocument,
+  onTrySample,
+  modelUpgrade,
+  toolsPaused,
 }: ChatAreaProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const hasDocuments = documents.length > 0;
+  const isReading = readingDocuments.length > 0;
   const turns = useMemo(() => buildTurns(messages), [messages]);
   const isEmpty = turns.length === 0;
   const showLoadingState = loading || !!loadError;
-  const toolsActive = toolsSupported && toolsEnabled;
+  const toolsActive = toolsSupported && toolsEnabled && !toolsPaused;
   const busy = isStreaming || loading;
   const lastTurnIndex = turns.length - 1;
 
   return (
-    <div className={styles.area}>
+    <DropZone className={styles.area} onFiles={onAddFiles}>
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => {
+          onAddFiles([...(e.target.files ?? [])]);
+          e.target.value = ""; // So the same file can be picked again
+        }}
+      />
       <ChatBox isEmpty={isEmpty || showLoadingState}>
         {showLoadingState ? (
           <div className={styles.centered}>
@@ -180,13 +214,19 @@ export function ChatArea({
           <div className={styles.emptyState}>
             <div className={styles.mark} aria-hidden="true" />
             <h2 className={styles.emptyTitle}>
-              {toolsActive ? "What should we get done?" : "What's on your mind?"}
+              {hasDocuments
+                ? "What do you want to know?"
+                : toolsActive
+                  ? "What should we get done?"
+                  : "What's on your mind?"}
             </h2>
             <p className={styles.emptySubtitle}>
               <strong>{currentModelName}</strong> runs entirely on this device.
-              {toolsActive
-                ? " It can calculate, convert, keep notes and set timers for you."
-                : " Nothing you type leaves your browser."}
+              {hasDocuments
+                ? " Your file is not uploaded, and every answer shows the passages the model read."
+                : toolsActive
+                  ? " It can calculate, convert, keep notes and set timers for you."
+                  : " Nothing you type leaves your browser."}
             </p>
             <div className={styles.suggestions}>
               {suggestions.map((suggestion) => (
@@ -195,6 +235,7 @@ export function ChatArea({
                   type="button"
                   className={`${styles.suggestion} ${suggestion.featured ? styles.suggestionFeatured : ""}`}
                   onClick={() => onSuggestionSelect(suggestion.prompt)}
+                  disabled={isReading}
                 >
                   <span className={styles.suggestionIcon} aria-hidden="true">
                     {suggestion.icon}
@@ -210,6 +251,18 @@ export function ChatArea({
                 </button>
               ))}
             </div>
+            {!hasDocuments && (
+              <p className={styles.documentHint}>
+                <button type="button" onClick={() => fileInputRef.current?.click()}>
+                  Add a PDF or text file
+                </button>{" "}
+                to ask about it privately, or{" "}
+                <button type="button" onClick={onTrySample} disabled={isReading}>
+                  try a sample lease
+                </button>
+                .
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -226,10 +279,14 @@ export function ChatArea({
                   />
                 );
               }
+              const previous = turns[index - 1];
+              const asked = previous?.kind === "user" ? previous.message : undefined;
               return (
                 <AssistantTurn
                   key={turn.id}
                   steps={turn.steps}
+                  question={asked && getQuestion(asked.content)}
+                  passages={asked && getPassages(asked)}
                   isStreaming={isStreaming && isLast}
                   onRegenerate={isLast && !busy ? onRegenerate : undefined}
                 />
@@ -259,14 +316,38 @@ export function ChatArea({
                 ? "Loading the model…"
                 : loadError
                   ? "The model failed to load"
-                  : toolsActive
-                    ? "Ask anything, or give it a task"
-                    : "Ask anything"
+                  : hasDocuments
+                    ? documents.length === 1
+                      ? "Ask about this file"
+                      : "Ask about these files"
+                    : toolsActive
+                      ? "Ask anything, or give it a task"
+                      : "Ask anything"
             }
             disabled={loading || !!loadError}
-            sendDisabled={!input.trim() || loading || !!loadError}
+            sendDisabled={!input.trim() || loading || !!loadError || isReading}
+            onPasteFiles={onAddFiles}
+            header={
+              <DocumentShelf
+                documents={documents}
+                reading={readingDocuments}
+                onRemove={onRemoveDocument}
+                upgrade={modelUpgrade}
+                toolsPaused={toolsPaused}
+                disabled={busy}
+              />
+            }
             leftActions={
               <>
+                <button
+                  type="button"
+                  className={chipStyles.chip}
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Attach files"
+                  title="Attach a PDF or text file. It stays on this device."
+                >
+                  <PaperclipIcon />
+                </button>
                 <ModelSelect
                   hierarchicalGroups={hierarchicalGroups}
                   modelIdMap={modelIdMap}
@@ -278,15 +359,17 @@ export function ChatArea({
                   disabled={busy}
                   getCachedModels={getCachedModels}
                 />
-                <ToolsPopover
-                  supported={toolsSupported}
-                  enabled={toolsEnabled}
-                  onEnabledChange={onToolsToggle}
-                  tools={tools}
-                  disabledTools={disabledTools}
-                  onToggleTool={onToggleTool}
-                  disabled={isStreaming}
-                />
+                {!toolsPaused && (
+                  <ToolsPopover
+                    supported={toolsSupported}
+                    enabled={toolsEnabled}
+                    onEnabledChange={onToolsToggle}
+                    tools={tools}
+                    disabledTools={disabledTools}
+                    onToggleTool={onToggleTool}
+                    disabled={isStreaming}
+                  />
+                )}
                 {thinkingSupported && (
                   <button
                     type="button"
@@ -313,7 +396,7 @@ export function ChatArea({
           </p>
         </div>
       </div>
-    </div>
+    </DropZone>
   );
 }
 

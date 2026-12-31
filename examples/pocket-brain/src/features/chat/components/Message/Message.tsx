@@ -3,6 +3,9 @@ import type { KeyboardEvent } from "react";
 import type { ChatMessage, ToolResult } from "runinbrowser-ai";
 import { MessageContent, parseContent } from "../MessageContent";
 import { ToolCallCard } from "../ToolCallCard";
+import { PassagesCard } from "../PassagesCard/PassagesCard";
+import { getQuestion } from "../../documents/prompt";
+import type { PassageSet } from "../../documents/types";
 import {
   CheckmarkIcon,
   CopyIcon,
@@ -38,7 +41,8 @@ export interface UserMessageProps {
 export function UserMessage({ message, onEdit }: UserMessageProps) {
   const { copied, copy } = useCopy();
   const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState(message.content);
+  const text = getQuestion(message.content);
+  const [draft, setDraft] = useState(text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -50,10 +54,10 @@ export function UserMessage({ message, onEdit }: UserMessageProps) {
   }, [isEditing]);
 
   const submit = () => {
-    const text = draft.trim();
-    if (!text || !onEdit) return;
+    const edited = draft.trim();
+    if (!edited || !onEdit) return;
     setIsEditing(false);
-    onEdit(text);
+    onEdit(edited);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -100,12 +104,12 @@ export function UserMessage({ message, onEdit }: UserMessageProps) {
 
   return (
     <div className={`${styles.row} ${styles.rowUser}`}>
-      <div className={styles.userBubble}>{message.content}</div>
+      <div className={styles.userBubble}>{text}</div>
       <div className={`${styles.actions} ${styles.actionsUser}`}>
         <button
           type="button"
           className={styles.actionButton}
-          onClick={() => void copy(message.content)}
+          onClick={() => void copy(text)}
           aria-label="Copy message"
           title={copied ? "Copied" : "Copy"}
         >
@@ -116,7 +120,7 @@ export function UserMessage({ message, onEdit }: UserMessageProps) {
             type="button"
             className={styles.actionButton}
             onClick={() => {
-              setDraft(message.content);
+              setDraft(text);
               setIsEditing(true);
             }}
             aria-label="Edit message"
@@ -141,6 +145,9 @@ export interface AssistantStep {
 
 export interface AssistantTurnProps {
   steps: AssistantStep[];
+  /** The message being answered, and what was read from attached files to answer it. */
+  question?: string | undefined;
+  passages?: PassageSet | undefined;
   /** True while the last step is being generated. */
   isStreaming?: boolean;
   /** Shown on the latest turn when generation is idle. */
@@ -189,7 +196,13 @@ function useSpeech(text: string) {
   return { supported, isSpeaking, toggle };
 }
 
-export function AssistantTurn({ steps, isStreaming = false, onRegenerate }: AssistantTurnProps) {
+export function AssistantTurn({
+  steps,
+  question = "",
+  passages,
+  isStreaming = false,
+  onRegenerate,
+}: AssistantTurnProps) {
   const { copied, copy } = useCopy();
   const lastIndex = steps.length - 1;
   const answer = steps
@@ -206,6 +219,7 @@ export function AssistantTurn({ steps, isStreaming = false, onRegenerate }: Assi
     <div className={`${styles.row} ${styles.rowAssistant}`}>
       <div className={styles.avatar} aria-hidden="true" data-active={isStreaming || undefined} />
       <div className={styles.assistantBody}>
+        {passages && <PassagesCard passages={passages} question={question} />}
         {steps.map((step, index) => {
           const { message, toolResults } = step;
           const streaming = isStreaming && index === lastIndex;

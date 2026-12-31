@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { ChatMessage } from "runinbrowser-ai";
+import { getQuestion } from "../documents/prompt";
 
 const STORAGE_KEY = "pocket-brain:conversations:v1";
 const MAX_CONVERSATIONS = 50;
@@ -42,7 +43,9 @@ function persist(conversations: Conversation[]) {
 
 function deriveTitle(messages: ChatMessage[]): string {
   const firstUser = messages.find((m) => m.role === "user");
-  const text = (firstUser?.content ?? "New chat").replace(/\s+/g, " ").trim();
+  const text = getQuestion(firstUser?.content ?? "New chat")
+    .replace(/\s+/g, " ")
+    .trim();
   return text.length > TITLE_MAX_LENGTH ? `${text.slice(0, TITLE_MAX_LENGTH - 1)}…` : text;
 }
 
