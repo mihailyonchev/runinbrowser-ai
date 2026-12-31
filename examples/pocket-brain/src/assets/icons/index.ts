@@ -40,3 +40,4 @@ export { default as NewChatIcon } from "./new-chat.svg?react";
 export { default as CommandIcon } from "./command.svg?react";
 export { default as ArrowUpIcon } from "./arrow-up.svg?react";
 export { default as LockIcon } from "./lock.svg?react";
+export { default as PaperclipIcon } from "./paperclip.svg?react";

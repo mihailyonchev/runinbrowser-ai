@@ -13,6 +13,10 @@ export interface ComposerProps {
   sendDisabled?: boolean;
   placeholder?: string;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  /** Files pasted into the text field. */
+  onPasteFiles?: (files: File[]) => void;
+  /** Shown above the text field: attached files. */
+  header?: ReactNode;
   /** Controls on the left of the toolbar: model picker, toggles. */
   leftActions?: ReactNode;
   /** Controls next to the send button. */
@@ -31,6 +35,8 @@ export function Composer({
   sendDisabled = false,
   placeholder,
   textareaRef,
+  onPasteFiles,
+  header,
   leftActions,
   rightActions,
 }: ComposerProps) {
@@ -51,12 +57,21 @@ export function Composer({
 
   return (
     <div className={`${styles.composer} ${disabled ? styles.composerDisabled : ""}`}>
+      {header}
       <textarea
         ref={textareaRef}
         className={styles.textarea}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
+        onPaste={(e) => {
+          // Copied text can carry a rendered image along: the text is what people mean
+          if (!onPasteFiles || !e.clipboardData.files.length || e.clipboardData.getData("text")) {
+            return;
+          }
+          e.preventDefault();
+          onPasteFiles([...e.clipboardData.files]);
+        }}
         placeholder={placeholder}
         disabled={disabled}
         rows={1}

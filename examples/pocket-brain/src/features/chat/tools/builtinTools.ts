@@ -299,6 +299,14 @@ export const TOOL_SUGGESTIONS: Suggestion[] = [
   { icon: "🔤", title: "Count the R's", prompt: "How many r's are in strawberry?" },
 ];
 
+/** Shown once a file is attached. */
+export const DOCUMENT_SUGGESTIONS: Suggestion[] = [
+  { icon: "📋", title: "Summarize it", prompt: "Summarize this document in a few bullet points" },
+  { icon: "📅", title: "Find the dates", prompt: "Which dates and deadlines are mentioned?" },
+  { icon: "💰", title: "Find the costs", prompt: "Which costs and fees are mentioned?" },
+  { icon: "🔎", title: "Spot the catch", prompt: "What should I watch out for in this document?" },
+];
+
 export const CHAT_SUGGESTIONS: Suggestion[] = [
   {
     icon: "😄",

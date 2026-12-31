@@ -148,6 +148,25 @@
   color: var(--color-text-muted);
 }
 
+.documentHint {
+  margin: 22px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.documentHint button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-brand-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* --- Error --- */
 .chatError {
   padding: 12px 14px;

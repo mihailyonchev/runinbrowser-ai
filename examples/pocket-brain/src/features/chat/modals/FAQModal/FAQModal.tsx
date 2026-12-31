@@ -70,7 +70,7 @@ const FAQ_ITEMS = [
   {
     question: "How to become amazing humanbeing?",
     answer:
-      "Join the community! You can support the project by starring it on GitHub or subscribing to the creator's YouTube channel for upcoming content in 2026.",
+      "Join the community! You can support the project by starring it on GitHub or subscribing to the creator's YouTube channel for upcoming content.",
   },
 ];
 

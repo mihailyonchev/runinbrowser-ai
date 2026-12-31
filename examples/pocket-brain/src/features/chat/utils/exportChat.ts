@@ -1,18 +1,29 @@
 import type { ChatMessage } from "runinbrowser-ai";
 import { stripToolCalls } from "runinbrowser-ai";
+import { getPassages, getQuestion } from "../documents/prompt";
 
 const THINK_BLOCK = /<think>[\s\S]*?(<\/think>|$)/g;
 
-/** The answer a person would read: no reasoning and no raw tool-call markup. */
+/** What a person would read: no reasoning, raw tool-call markup or passages from files. */
 export function visibleText(content: string): string {
-  return stripToolCalls(content).replace(THINK_BLOCK, "").trim();
+  return stripToolCalls(getQuestion(content)).replace(THINK_BLOCK, "").trim();
 }
 
 export function conversationToMarkdown(title: string, messages: ChatMessage[]): string {
   const lines: string[] = [`# ${title}`, ""];
   for (const message of messages) {
     if (message.role === "user") {
-      lines.push("## You", "", message.content.trim(), "");
+      lines.push("## You", "", getQuestion(message.content).trim(), "");
+      const sources = new Map<string, Set<number>>();
+      for (const { document, page } of getPassages(message)?.items ?? []) {
+        const pages = sources.get(document) ?? new Set();
+        if (page !== undefined) pages.add(page);
+        sources.set(document, pages);
+      }
+      for (const [document, pages] of sources) {
+        const where = pages.size > 0 ? ` (page ${[...pages].join(", ")})` : "";
+        lines.push(`> Read from: ${document}${where}`, "");
+      }
     } else if (message.role === "assistant") {
       const text = visibleText(message.content);
       const calls = message.toolCalls ?? [];

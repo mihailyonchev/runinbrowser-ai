@@ -4,8 +4,8 @@ import styles from "./Process.module.css";
 const ROADMAP = [
   {
     stage: "Today",
-    title: "Chat and tools in your browser",
-    text: "On-device chat with real-time streaming, saved conversations, reasoning models, and tool calling with QVAC BotPsy and Qwen 3.5.",
+    title: "Chat, documents and tools in your browser",
+    text: "On-device chat with real-time streaming, private questions about your PDFs and text files, saved conversations, reasoning models, and tool calling with QVAC BotPsy and Qwen 3.5.",
     active: true,
   },
   {
