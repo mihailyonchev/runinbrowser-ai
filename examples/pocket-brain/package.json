@@ -44,6 +44,8 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",
     "vite": "^7.2.2",
-    "vite-plugin-svgr": "^4.5.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vite-plugin-svgr": "^4.5.0",
+    "workbox-window": "^7.4.1"
   }
 }

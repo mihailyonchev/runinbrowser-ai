@@ -31,6 +31,11 @@ import { createSampleFile } from "./documents/sample";
 import { findPassages } from "./documents/search";
 import { pruneDocuments } from "./documents/storage";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
+import {
+  isAppCache,
+  offlineAppStore,
+  requestPersistentStorage,
+} from "../shared/offline/offlineApp";
 import { useTheme } from "../../contexts/useTheme";
 import {
   builtinTools,
@@ -125,6 +130,7 @@ export default function ChatInterface() {
     [],
   );
   const { resolvedTheme, setTheme } = useTheme();
+  const { isSaved: isAppSaved } = offlineAppStore.use();
 
   // A stored model can disappear when the model catalog changes between releases
   const selectedModel = storedModel in modelIdMap ? storedModel : DEFAULT_MODEL;
@@ -328,6 +334,7 @@ export default function ChatInterface() {
     try {
       setLoadingText("Starting model load…");
       await loadModel(selectedModel, { useWorker: useWebWorker });
+      requestPersistentStorage();
       return true;
     } catch (error) {
       console.error("Failed to load model:", error);
@@ -354,7 +361,8 @@ export default function ChatInterface() {
       setClearingCache(true);
       if (caches?.keys) {
         const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
+        // The saved app is not user data, and without it the site stops opening offline
+        await Promise.all(keys.filter((k) => !isAppCache(k)).map((k) => caches.delete(k)));
       }
       localStorage.clear();
       sessionStorage.clear();
@@ -666,6 +674,7 @@ export default function ChatInterface() {
           modelStatus={modelStatus}
           loadProgress={progress}
           modelCached={cachedModelIds.has(selectedModel)}
+          appSaved={isAppSaved}
           onPaletteClick={() => setIsPaletteOpen(true)}
           onSettingsClick={() => setIsSettingsOpen(true)}
           onSupportClick={() => {
