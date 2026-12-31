@@ -1,0 +1,51 @@
+.prompt {
+  position: fixed;
+  top: calc(66px + var(--safe-area-top));
+  right: 16px;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-pop);
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.text {
+  margin-right: 6px;
+}
+
+.later,
+.reload {
+  padding: 7px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.later {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.later:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.reload {
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+
+.reload:hover {
+  background: var(--color-brand-hover);
+}

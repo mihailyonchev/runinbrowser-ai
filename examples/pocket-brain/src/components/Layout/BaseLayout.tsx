@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { ThemeProvider } from "../../contexts/ThemeProvider";
+import { UpdatePrompt } from "../UpdatePrompt/UpdatePrompt";
 import styles from "./BaseLayout.module.css";
 
 export default function BaseLayout() {
@@ -9,6 +10,7 @@ export default function BaseLayout() {
         <main className={styles.main}>
           <Outlet />
         </main>
+        <UpdatePrompt />
       </div>
     </ThemeProvider>
   );

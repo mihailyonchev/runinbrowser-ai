@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useIsOnline } from "../../../shared/hooks/useIsOnline";
 import styles from "./ChatHeader.module.css";
 import { HelpCircleIcon, NewChatIcon, SearchIcon, SettingsIcon, SidebarIcon } from "~assets/icons";
 
@@ -11,6 +12,8 @@ export interface ChatHeaderProps {
   loadProgress?: number | null | undefined;
   /** Whether the weights are already on this device. */
   modelCached: boolean;
+  /** Whether the app itself is saved on this device, so it opens without a connection. */
+  appSaved: boolean;
   onSettingsClick: () => void;
   onSupportClick: () => void;
   onFAQClick: () => void;
@@ -26,6 +29,7 @@ export function ChatHeader({
   modelStatus,
   loadProgress,
   modelCached,
+  appSaved,
   onSettingsClick,
   onSupportClick,
   onFAQClick,
@@ -34,16 +38,24 @@ export function ChatHeader({
   onPaletteClick,
 }: ChatHeaderProps) {
   const navigate = useNavigate();
+  const isOnline = useIsOnline();
+  const worksOffline = appSaved && modelCached;
   const statusText =
     modelStatus === "ready"
-      ? "Ready"
+      ? worksOffline
+        ? "Ready, works offline"
+        : "Ready"
       : modelStatus === "loading"
         ? loadProgress != null
           ? `Loading ${Math.round(loadProgress * 100)}%`
           : "Loading"
         : modelCached
-          ? "On device"
-          : "Downloads on first message";
+          ? worksOffline
+            ? "Works offline"
+            : "On device"
+          : isOnline
+            ? "Downloads on first message"
+            : "Needs a connection to download";
 
   return (
     <header className={styles.header}>
