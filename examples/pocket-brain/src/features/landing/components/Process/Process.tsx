@@ -1,25 +1,6 @@
 import shared from "../../styles/shared.module.css";
 import styles from "./Process.module.css";
 
-const STEPS = [
-  {
-    title: "Load on device",
-    text: "The model streams into your browser once and is cached locally.",
-  },
-  {
-    title: "Process your prompt",
-    text: "Your words are tokenized and prepared entirely in the tab.",
-  },
-  {
-    title: "Generate tokens",
-    text: "WebGPU runs the model in real time. Tool calls run as plain JavaScript beside it.",
-  },
-  {
-    title: "Answer privately",
-    text: "The reply renders as it streams. Nothing leaves your device.",
-  },
-];
-
 const ROADMAP = [
   {
     stage: "Today",
@@ -43,26 +24,12 @@ const ROADMAP = [
 
 export function Process() {
   return (
-    <div id="how-it-works" className={`${shared.section} ${shared.sectionAlt}`}>
+    <div id="roadmap" className={`${shared.section} ${shared.sectionAlt}`}>
       <div className={shared.container}>
         <div className={shared.header}>
-          <span className={shared.eyebrow}>How it works</span>
-          <h2 className={shared.title}>Four steps, all of them on your machine</h2>
-        </div>
-
-        <ol className={styles.steps}>
-          {STEPS.map((step, index) => (
-            <li key={step.title} className={styles.step}>
-              <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
-              <h3 className={styles.stepTitle}>{step.title}</h3>
-              <p className={styles.stepText}>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-
-        <div className={styles.roadmapHeader}>
-          <h3 className={styles.roadmapTitle}>Where it is heading</h3>
-          <p className={styles.roadmapNote}>A tentative roadmap, shaped by what people ask for.</p>
+          <span className={shared.eyebrow}>Roadmap</span>
+          <h2 className={shared.title}>Where it is heading</h2>
+          <p className={shared.lede}>A tentative roadmap, shaped by what people ask for.</p>
         </div>
 
         <ol className={styles.roadmap}>
@@ -75,7 +42,7 @@ export function Process() {
                 <span className={styles.stageDot} />
                 {item.stage}
               </span>
-              <h4 className={styles.itemTitle}>{item.title}</h4>
+              <h3 className={styles.itemTitle}>{item.title}</h3>
               <p className={styles.itemText}>{item.text}</p>
             </li>
           ))}

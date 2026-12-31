@@ -485,7 +485,7 @@ export function ModelSelect({
                         </span>
                       </span>
                       <span className={styles.ratings}>
-                        <Rating label="Smarts" value={model.ratings.smarts} />
+                        <Rating label="Intelligence" value={model.ratings.smarts} />
                         <Rating label="Speed" value={model.ratings.speed} />
                       </span>
                     </button>
@@ -641,7 +641,7 @@ export function ModelSelect({
                             </span>
                           </span>
                           <span className={styles.ratings}>
-                            <Rating label="Smarts" value={model.ratings.smarts} />
+                            <Rating label="Intelligence" value={model.ratings.smarts} />
                             <Rating label="Speed" value={model.ratings.speed} />
                           </span>
                         </button>
@@ -696,7 +696,7 @@ export function ModelSelect({
 
           <div className={styles.footer}>
             <span className={styles.disclaimer}>
-              Smarts and Speed: {RATINGS_DISCLAIMER.charAt(0).toLowerCase()}
+              Intelligence and Speed: {RATINGS_DISCLAIMER.charAt(0).toLowerCase()}
               {RATINGS_DISCLAIMER.slice(1)}
             </span>
             <span className={styles.keys}>

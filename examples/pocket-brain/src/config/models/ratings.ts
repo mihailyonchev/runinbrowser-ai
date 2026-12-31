@@ -1,5 +1,5 @@
 /**
- * Rough "Smarts" and "Speed" ratings for the model picker, on a 1 to 5 scale in half steps.
+ * Rough "Intelligence" and "Speed" ratings for the model picker, on a 1 to 5 scale in half steps.
  *
  * These are ESTIMATES, not benchmark results. They come from two facts only:
  *   1. how many parameters the model has (bigger models are generally more capable and slower)

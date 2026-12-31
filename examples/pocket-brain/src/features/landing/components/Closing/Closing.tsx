@@ -14,9 +14,9 @@ export function Closing() {
         <div className={`${shared.container} ${styles.ctaInner}`}>
           <h2 className={styles.title}>See it run on your own machine</h2>
           <p className={styles.text}>
-            It takes about a minute and costs nothing. Open the app, ask for a joke, and watch a
-            model answer from your own GPU. If it is not for you, close the tab: there is no account
-            to delete.
+            It takes a minute and costs nothing. Open the app, ask for a joke, and watch a model
+            answer from your own GPU. If it is not for you, close the tab: there is no account to
+            delete.
           </p>
           <div className={styles.buttons}>
             <Link to={RoutePath.CHAT} className={`${shared.btn} ${shared.btnPrimary}`}>

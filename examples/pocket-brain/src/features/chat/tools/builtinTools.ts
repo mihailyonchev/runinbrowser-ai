@@ -180,6 +180,35 @@ export const builtinTools: BuiltinTool[] = [
     },
   },
   {
+    name: "count_letters",
+    label: "Letter counter",
+    icon: "🔤",
+    description:
+      "Count how many times a letter appears in a word or sentence. Always use this instead of counting letters yourself.",
+    parameters: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "The word or sentence to search" },
+        letter: { type: "string", description: "The single letter to count" },
+      },
+      required: ["text", "letter"],
+    },
+    execute: (args) => {
+      const text = String(args.text ?? "");
+      const letter = String(args.letter ?? "").trim();
+      if (!text) throw new Error("text is empty");
+      if (!letter) throw new Error("letter is empty");
+      // Case-insensitive, and by whole characters so emoji and accents are not split
+      const haystack = [...text.toLowerCase()];
+      const needle = [...letter.toLowerCase()];
+      const positions: number[] = [];
+      for (let i = 0; i + needle.length <= haystack.length; i++) {
+        if (needle.every((char, offset) => haystack[i + offset] === char)) positions.push(i + 1);
+      }
+      return { text, letter, count: positions.length, positions, length: haystack.length };
+    },
+  },
+  {
     name: "set_timer",
     label: "Timer",
     icon: "⏱️",
@@ -267,7 +296,7 @@ export const TOOL_SUGGESTIONS: Suggestion[] = [
     title: "Remember something",
     prompt: "Save a note: buy oat milk and call the dentist",
   },
-  { icon: "⏱️", title: "Set a timer", prompt: "Set a 4 minute timer for my tea" },
+  { icon: "🔤", title: "Count the R's", prompt: "How many r's are in strawberry?" },
 ];
 
 export const CHAT_SUGGESTIONS: Suggestion[] = [
